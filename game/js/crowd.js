@@ -4,9 +4,9 @@
 //  reacting to what happens on the ice, plus synthesized crowd chants, claps, "ooh"s and boos.
 // ====================================================================
 const CROWD_LINES = {
-  idle:     ["LET'S GO {N}!", '{N}! {N}!', 'GO {N} GO!', 'WE WANT A GOAL!', "C'MON {N}!", 'LOUDER!', 'HERE WE GO!'],
-  awayIdle: ['GO {A}!', "LET'S GO {A}!", '{A} ALL THE WAY!'],
-  defense:  ['DE-FENSE!', 'DE-FENSE! DE-FENSE!', 'HOLD THEM!', 'GET IT OUT!'],
+  idle:     ['COME ON {N}!', '{N}! {N}! {N}!', 'COME ON YOU {N}!', 'WE WANT A GOAL!', 'SING UP!', 'LOUDER!', 'HERE WE GO!', 'ATTACK! ATTACK!'],
+  awayIdle: ['COME ON {A}!', '{A}! {A}!', 'WE CAN\'T HEAR YOU!', 'SING WHEN YOU\'RE WINNING?'],
+  defense:  ['HOLD THEM!', 'GET IT CLEAR!', 'STAND FIRM!', 'GET RID!', 'HOOF IT!'],
   shoot:    ['SHOOOOT!', 'SHOOT IT!', 'TAKE THE SHOT!', 'FIRE!'],
   save:     ['OOOOH!', 'SO CLOSE!', 'ROBBED!', 'WHAT A SAVE!'],
   oursave:  ['GREAT SAVE!', 'BRICK WALL!', 'NOT TODAY!', 'THANK YOU!'],
@@ -14,13 +14,17 @@ const CROWD_LINES = {
   awayGoal: ['NOOO!', 'BOOO!', 'UGH!', 'COME ON!'],
   awayFans: ['YEAH!!', 'GOAL!!', 'TAKE THAT!'],
   penUs:    ['BOOO!', 'REF, YOU BLIND?!', 'NO WAY!', 'TERRIBLE CALL!'],
-  penThem:  ['SEE YA!', 'SIT DOWN!', 'BYE BYE!', 'OFF YOU GO!'],
+  penThem:  ['OFF! OFF! OFF!', 'BOOK HIM, REF!', 'CHEERIO!', 'OFF YOU GO!'],
   fight:    ['SCUFFLE! SCUFFLE!', 'DROP EM!', 'GET HIM!'],
   late:     ['ONE MORE!', 'HANG ON!', 'COME ON!!'],
   wave:     ['HERE COMES THE WAVE!', 'WAAAVE!', 'STAND UP!', 'GET UP! GET UP!'],
   ball:     ['BEACH BALL!', 'HIT IT HERE!', 'OVER HERE!', 'KEEP IT UP!'],
+  ole:      ['OLE!'],
+  oleBig:   ['OLE!!', 'OLEEE!'],
+  jeer:     ['GET STUCK IN!', 'CLOSE HIM DOWN!', 'WAKE UP!', 'PRESS!'],
+  huh:      ['HUH!'],
 };
-const CV = { bubbles: [], lastScore: [0, 0], lastSog: [0, 0], lastPens: [0, 0], cd: 0, idleT: 0, defT: 0, shootT: 0, fightSeen: false, saveWatch: null, matchRef: null };
+const CV = { bubbles: [], lastScore: [0, 0], lastSog: [0, 0], lastPens: [0, 0], cd: 0, idleT: 0, defT: 0, shootT: 0, fightSeen: false, saveWatch: null, matchRef: null, lastOwn: null, oleTeam: -1, oleN: 0, lastOut: null };
 function crowdVoiceReset() { CV.bubbles.length = 0; CV.matchRef = null; }
 const cvHome = () => (S.match ? S.match.home ?? 0 : 0);
 // how full the building is (1 = sold out); a thin crowd makes less noise, holds up fewer signs and has fewer vendors
@@ -93,11 +97,12 @@ function crowdTick() {
   // fights
   if (S.phase === 'fight' && !CV.fightSeen) { CV.fightSeen = true; crowdBurst('fight', 3); crowdSfx('roar'); CV.cd = 200; }
   else if (S.phase !== 'fight') CV.fightSeen = false;
+  crowdTerraces(hm, aw);                                                       // (Nov 30) OLÉ! on a passing move, the thunder clap for a home corner
   if (S.phase !== 'live' || CV.cd > 0) return;
   const own = puck.owner;
   // visitors pinned in the home end: DE-FENSE!
   const gH = goalies[hm];
-  if (own && own.team === aw && gH && Math.abs(puck.y - gH.y) < 170) { if (++CV.defT > 200) { crowdSay('defense', { life: 150 }); crowdSfx('defense'); CV.defT = -300; CV.cd = 200; } }
+  if (own && own.team === aw && gH && Math.abs(puck.y - gH.y) < 170) { if (++CV.defT > 200) { crowdSay('defense', { life: 150 }); crowdSfx('comeon'); CV.defT = -300; CV.cd = 200; } }
   else if (CV.defT > 0) CV.defT = 0; else CV.defT = Math.min(0, CV.defT + 1);
   // home carrier in the slot not shooting: SHOOT!
   const gA = goalies[aw];
@@ -108,7 +113,7 @@ function crowdTick() {
   // chants every so often
   if (--CV.idleT <= 0) {
     CV.idleT = 900 + Math.random() * 900;
-    if (Math.random() < 0.78) { crowdSay('idle', { life: 160 }); crowdSfx('letsgo'); }
+    if (Math.random() < 0.78) { crowdSay('idle', { life: 160 }); crowdSfx(Math.random() < 0.5 ? 'comeon' : 'name'); }
     else crowdSay('awayIdle', { away: true, life: 140 });
     CV.cd = 160;
   }
@@ -189,6 +194,22 @@ function crowdSfx(kind) {
     [1.3, 1.55, 1.95, 2.1, 2.25].forEach(dt => crowdClap(t + dt));
   } else if (kind === 'defense') {  // DE - FENSE, clap clap (twice)
     for (const r of [0, 1.4]) { crowdVoices(t + r, 0.24, 300, 300, { formant: 650 }); crowdVoices(t + r + 0.32, 0.42, 247, 240, { formant: 600 }); crowdClap(t + r + 0.85); crowdClap(t + r + 1.1); }
+  } else if (kind === 'comeon') {   // (Nov 30) COME ON {TEAM}! : a low terrace shout, then three claps
+    crowdVoices(t, 0.2, 220, 230, { formant: 620 }); crowdVoices(t + 0.22, 0.24, 262, 255, { formant: 680 }); crowdVoices(t + 0.55, 0.5, 294, 262, { formant: 760, vib: true });
+    [1.2, 1.45, 1.7].forEach(dt => crowdClap(t + dt));
+  } else if (kind === 'name') {     // {TEAM}! {TEAM}! {TEAM}! : three shouts on a falling third, clap after each
+    [0, 0.55, 1.1].forEach((dt, i) => { crowdVoices(t + dt, 0.18, 330 - i * 10, 330 - i * 10, { formant: 720 }); crowdVoices(t + dt + 0.19, 0.24, 262 - i * 6, 250 - i * 6, { formant: 650 }); crowdClap(t + dt + 0.47, 0.18); });
+  } else if (kind === 'ole' || kind === 'oleBig') {   // OH-LÉ! : the 'o' then a bright, rising 'eh'
+    const big = kind === 'oleBig', v = big ? 0.07 : 0.05;
+    crowdVoices(t, 0.16, 262, 270, { n: 12, formant: 560, lp: 1400, vol: v, att: 0.03 });
+    crowdVoices(t + 0.17, big ? 0.55 : 0.4, 330, 350, { n: 12, formant: 1500, lp: 2600, vol: v, att: 0.03, vib: big });
+  } else if (kind === 'oleAway') {
+    crowdVoices(t, 0.14, 262, 270, { n: 6, formant: 560, lp: 1400, vol: 0.025, att: 0.03 }); crowdVoices(t + 0.15, 0.32, 330, 345, { n: 6, formant: 1500, lp: 2400, vol: 0.025, att: 0.03 });
+  } else if (kind === 'whistles') {  // the home end whistling at the away side keeping the ball
+    for (let i = 0; i < 8; i++) { const f = 2300 + Math.random() * 900, d = Math.random() * 0.4; if (typeof tone === 'function') tone(f, 0.5 + Math.random() * 0.4, 'sine', 0.012, f * 0.15, d); }
+  } else if (kind === 'huh') {      // the thunder clap: BOOM (drum) + CLAP + a short low "HUH!"
+    crowdClap(t, 0.36); crowdVoices(t + 0.02, 0.16, 150, 140, { n: 14, formant: 380, lp: 700, vol: 0.07, att: 0.015 });
+    if (typeof tone === 'function') tone(58, 0.28, 'sine', 0.1 * (SND ? SND.horn / 2.8 : 1), -15);
   } else if (kind === 'boo') crowdVoices(t, 1.6, 150, 132, { n: 12, formant: 420, lp: 700, vol: 0.06, att: 0.25, vib: true });
   else if (kind === 'ooh') crowdVoices(t, 1.0, 190, 280, { n: 12, formant: 520, lp: 900, vol: 0.055, att: 0.12 });
   else if (kind === 'groan') crowdVoices(t, 1.1, 230, 160, { n: 10, formant: 480, lp: 800, vol: 0.05, att: 0.1 });
@@ -777,3 +798,51 @@ function arenaLightsWorld() {
   try { arenaLightsPaint(ctx, 1, camX - 20, camY - 20, camX + viewW() + 40, camY + viewH() + 40); } finally { ctx.restore(); }
 }
 function arenaLightsSide(c, x0, y0, x1, y1) { if (ALS.lvl > 0) arenaLightsPaint(c, 1 / SS, x0, y0, x1, y1); }
+
+// ====================================================================
+//  (Nov 30) THE TERRACES. OLÉ!: a team strings passes together and its fans shout OLÉ! on every one from the 4th
+//  (home) or 5th (away, smaller); the home end whistles at an away side keeping the ball, and urges its own to press.
+//  THE THUNDER CLAP: the home side wins a corner, and the home end does the slow clap: a BOOM and a HUH! together,
+//  speeding up, into a roar as the corner's taken. All synthesized (crowdVoices / crowdClap), and thinner in a
+//  half-empty ground.
+// ====================================================================
+const TERR = { oleHome: 4, oleAway: 5, clapGaps: [1.6, 1.4, 1.15, 0.9, 0.65, 0.45, 0.32, 0.24, 0.2, 0.18] };
+let thunder = null;
+function crowdTerraces(hm, aw) {
+  if (S.demo) return;
+  const life = crowdLife();
+  // passes completed in a row
+  const own = puck.owner;
+  if (own && own !== CV.lastOwn && !own.g) {
+    if (CV.lastOwn && CV.lastOwn.team === own.team && S.phase === 'live') {
+      if (CV.oleTeam !== own.team) { CV.oleTeam = own.team; CV.oleN = 0; }
+      CV.oleN++;
+      const home = own.team === hm, need = home ? TERR.oleHome : TERR.oleAway;
+      if (CV.oleN >= need && life > 0.15) {
+        const big = CV.oleN >= need + 3;
+        if (home) { crowdSay(big ? 'oleBig' : 'ole', { big, life: 60 }); if (S.sound && AC) crowdSfx(big ? 'oleBig' : 'ole'); }
+        else { crowdSay('ole', { away: true, life: 50 }); if (S.sound && AC) crowdSfx('oleAway');
+          if (CV.oleN === need + 1) { crowdSay('jeer'); if (S.sound && AC) crowdSfx('whistles'); } }
+        if (CV.oleN === need && typeof say === 'function') say(home ? ['THE FANS ARE LOVING THIS! OLE!', 'THEY CAN\'T GET NEAR THEM!', 'KEEP-BALL, AND THE CROWD IS COUNTING THE PASSES!'] : ['THE AWAY END STARTS THE OLES!', 'THEY\'RE KNOCKING IT ABOUT NOW.'], 2, 0.6);
+      }
+    } else if (CV.lastOwn && CV.lastOwn.team !== own.team) { CV.oleTeam = own.team; CV.oleN = 0; }
+  }
+  if (own && !own.g) CV.lastOwn = own;
+  else if (own && own.g) { CV.lastOwn = null; CV.oleN = 0; }
+  // the thunder clap for a home corner
+  const lo = S.lastOut;
+  if (lo && lo !== CV.lastOut) { CV.lastOut = lo; if (lo.kind === 'corner' && lo.team === hm && life > 0.35 && !thunder && Math.random() < 0.8) thunder = { i: 0, next: S.t + 20 }; }
+  if (thunder) {
+    if (S.phase === 'goal' || S.screen !== 'play') { thunder = null; return; }
+    if (S.t >= thunder.next) {
+      const gap = TERR.clapGaps[thunder.i];
+      if (gap == null || (S.phase === 'live' && thunder.i > 2)) {            // the corner's in (or the claps ran out): the roar
+        crowdSay('goal', { big: true, life: 70 }); if (S.sound && AC) crowdSfx('cheer'); thunder = null; return;
+      }
+      if (thunder.i < 5 || thunder.i % 2 === 0) crowdSay('huh', { big: thunder.i < 3, life: 40 });
+      if (S.sound && AC) crowdSfx('huh');
+      if (thunder.i === 0 && typeof say === 'function') say(['LISTEN TO THIS. THE THUNDER CLAP...', 'THE HOME END IS ON ITS FEET. HUH!'], 2, 0.7);
+      thunder.i++; thunder.next = S.t + Math.round(gap * 60);
+    }
+  }
+}

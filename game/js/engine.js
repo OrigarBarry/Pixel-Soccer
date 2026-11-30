@@ -606,7 +606,7 @@ function drawComm() {
 //  GAME FLOW
 // ====================================================================
 function resetPlayerState(p) {
-  Object.assign(p, { _cutFor:undefined, windUp:null, dkPrep:null, hop:0, kickFT:0, dkOff:0, dkTarget:0, side:1, dkMove:null, dkHead:null, dkCd:0, dkSpam:0, dkAi:0, dkVuln:0, dkFake:0, sprint:false, gCharge:null, gpT:0, covering:0, roam:false, fetch:null, fetched:false, bite:null, gAim:null,
+  Object.assign(p, { _cutFor:undefined, ftT:-99, windUp:null, dkPrep:null, hop:0, kickFT:0, dkOff:0, dkTarget:0, side:1, dkMove:null, dkHead:null, dkCd:0, dkSpam:0, dkAi:0, dkVuln:0, dkFake:0, sprint:false, gCharge:null, gpT:0, covering:0, roam:false, fetch:null, fetched:false, bite:null, gAim:null,
     recvT:-99, gLunge:0, down:0, stunType:null, rebT:-99, vx:0, vy:0, inx:0, iny:0, stun:0, slow:0, cd:0, lunge:0, poke:0, block:0, hold:0, charge:-1,
     fx:0, fy:attackDir(p.team), checkTarget:null, aim:null, foSwipe:0 });
 }
@@ -934,6 +934,7 @@ const OUT_NAMES = { throw: 'THROW-IN', corner: 'CORNER', goalkick: 'GOAL KICK' }
 function callOut(kind, team, x, y) {
   S.icing = null; puck.passTarget = null; puck.shot = null; puck.rim = null;
   if (MS) { MS.outs = MS.outs || { throw: 0, corner: 0, goalkick: 0 }; MS.outs[kind]++; }
+  S.lastOut = { kind, team, t: S.t };                                       // (Nov 30) the crowd watches for corners (crowd.js thunder clap)
   const nick = (TEAM[team].nick || TEAM[team].abbr || '').toUpperCase();
   if (kind === 'corner') { say([`CORNER TO THE ${nick}.`, 'HE PUTS IT BEHIND FOR A CORNER.', 'CORNER KICK. BODIES IN THE BOX!'], 1, 0.7); excite(0.25); }
   else if (kind === 'goalkick') say(['WIDE. GOAL KICK.', 'THAT ONE DRIFTS BEHIND FOR A GOAL KICK.', 'OUT FOR A GOAL KICK.'], 1, 0.45);
@@ -3640,8 +3641,36 @@ function tryPickup() {
       if (dg < 140 && (gy - best.y) * up > 14 && ozD >= 0 && pointOk && Math.random() < q) { best.rcvSet = 0; oneTimer(best, rand(0.5, 0.95)); return true; }
     }
     best.rcvSet = 0;
+    firstTouch(best, sp);
   }
   return true;
+}
+// (Nov 30) THE FIRST TOUCH. Receiving a pass, a player can take it in his stride: hold a direction as it arrives
+// (the computer picks space or the goal) and his first touch knocks it out in front of him that way and he goes with
+// it, instead of stopping it dead. How clean the touch is depends on his stickhandling (ball control), how hard the
+// pass was and how close a defender is; a poor touch just kills it at his feet as before (a really bad one is the
+// existing OFF THE BOOT). The ball's knock forward is drawn by touchOffset (sprites.js, p.ftT).
+const FTOUCH = { burst: 0.95, dur: 12, aiTry: 0.55, pressR: 26 };
+function firstTouch(p, sp) {
+  if (!p || p.g || S.phase !== 'live' || !hasPuck(p)) return;
+  const human = p === ctrl && !S.autoAI;
+  let dx = 0, dy = 0;
+  if (human) { const m = hyp(p.inx || 0, p.iny || 0); if (m < 0.3) return; dx = p.inx / m; dy = p.iny / m; }
+  else {
+    if (Math.random() > FTOUCH.aiTry) return;
+    const gy = oppGoalY(p.team), gx = CX - p.x, gdy = gy - p.y, gd = hyp(gx, gdy) || 1;
+    dx = gx / gd; dy = gdy / gd;
+    let near = null, nd = 1e9; for (const o of teamSkaters(1 - p.team)) { const d = hyp(o.x - p.x, o.y - p.y); if (d < nd) { nd = d; near = o; } }
+    if (near && nd < 40) { const ax = (p.x - near.x) / (nd || 1), ay = (p.y - near.y) / (nd || 1); dx = dx * 0.5 + ax * 0.5; dy = dy * 0.5 + ay * 0.5; const m = hyp(dx, dy) || 1; dx /= m; dy /= m; }   // away from his marker
+  }
+  let press = 0; for (const o of teamSkaters(1 - p.team)) { const d = hyp(o.x - p.x, o.y - p.y); if (d < FTOUCH.pressR) press = Math.max(press, 1 - d / FTOUCH.pressR); }
+  const q = clamp(0.62 + (A(p, 'stk') - 5) * 0.06 - Math.max(0, sp - 3.5) * 0.06 - press * 0.25, 0.2, 0.95);
+  if (Math.random() >= q) return;
+  const b = baseSpeed(p) * FTOUCH.burst, along = p.vx * dx + p.vy * dy;
+  if (along < b) { p.vx += dx * (b - Math.max(0, along)); p.vy += dy * (b - Math.max(0, along)); }
+  p.fx = dx; p.fy = dy; p.ftT = S.t; p.ftDx = dx; p.ftDy = dy;
+  if (human) floaters.push({ x: p.x, y: p.y - 28, text: q > 0.8 && press > 0.4 ? 'SILKY TOUCH' : 'TOUCH', life: 26, color: '#cfe6ff' });
+  if (press > 0.5 && q > 0.7 && Math.random() < 0.35) say(['LOVELY FIRST TOUCH, AND HE\'S AWAY FROM HIS MAN!', 'WHAT A TOUCH! HE TAKES IT INTO SPACE.', 'TOUCH AND GO!'], 1, 0.5);
 }
 function updatePuck() {
   if (puck.inNet) { puck.vx *= 0.9; return; }

@@ -355,7 +355,9 @@ function footwork(p, geo, sp) {
 // where, in his stride, the ball is: knocked ahead by the ball-side foot as it comes through, then he runs onto it
 function touchOffset(p, s) {
   const sp = hyp(p.vx || 0, p.vy || 0);
-  if (!(typeof hasPuck === 'function' && hasPuck(p)) || sp < 0.5 || p.dkHead || p.charge >= 0 || p.g) return 0;
+  if (!(typeof hasPuck === 'function' && hasPuck(p)) || p.dkHead || p.charge >= 0 || p.g) return 0;
+  { const age = (typeof S !== 'undefined' ? S.t : 0) - (p.ftT ?? -99); if (age >= 0 && age < 12) return 6 * Math.sin(Math.PI * age / 12); }   // (Nov 30) the first touch: knocked out in front, then he's onto it
+  if (sp < 0.5) return 0;
   const i = s > 0 ? 1 : 0, TAU = Math.PI * 2, fr = ((((p.anim || 0) - (Math.PI / 2 - i * Math.PI)) % TAU) + TAU) % TAU / TAU;
   return 3.2 * Math.min(1, sp / 2) * Math.sin(Math.PI * fr);
 }
