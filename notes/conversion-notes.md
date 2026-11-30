@@ -130,7 +130,7 @@ Compared file by file with the hockey page (version 1795563867-b742; read throug
 - Jump: aerialContact now has AIR.keeperReach 15 + reflexes x 0.65 (was 20 + reflexes x 0.6). Reflexes 5 reaches 18.25, just under the bar at 19; 7 or more reaches the top.
 - Goals: 10 CPU matches at 6.1 a match (was 4.9 over 8). An intermediate 2.15 gave 8.9, too many.
 
-## Round 10: tour pitch, referee, footwork (Nov 30, version 1796072672-858f)
+## Round 17: tour pitch, referee, footwork (Nov 30, version 1796072672-858f)
 Barry's answers (Nov 30): pitch 40 x 30 yards; one keeper box wrapping the goal (keep the bigger goals); "Arcade + ref setting" for contact; the full footwork pass.
 - **Pitch 40 x 30 yards** (3v3 tour chart). About 12.5 world units a yard: goal line to goal line 499 (40 yd), touchlines 376 apart (30 yd). W 532 -> 590, R.r 432 -> 490 (left side unchanged, so the benches and tunnel stay put). FULL camera 392 -> 450 wide. Centre circle 5 yd radius (CIRCLE_R 44 -> 62).
 - **Keeper box:** SIX_HW x SIX_D = 44 x 33 (about 21 ft x 8 ft; the goal mouth is 68 = 16 ft). The penalty area, its arc and the six-yard box are no longer drawn; PEN_HW / PEN_D stay as the AI's invisible "danger area" (crossing targets, keeper claims). keeperBoxBlock() (engine.js, called after pushOutOfNets) holds every outfield player of both sides at the box edge while the keeper is home (in live play and restarts); the ball can go in. If the keeper is up for a corner the box is open, so a ball is never stranded. Measured: a loose ball sat in a box at most 14 frames in 18 matches.
