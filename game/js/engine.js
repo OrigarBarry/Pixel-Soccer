@@ -9,12 +9,16 @@ const HUDH = 26;             // HUD strip height (world units)
 // the rink was enlarged 15% (v2 geometry): the ice, its lines, circles, creases and nets all grew; the people, the
 // benches, the tunnels and the stands around it did not. RINK_S converts old rink distances to the new rink.
 const RINK_S = 1.15, RINK_GEO = 2;
-const W = 532, H = 821;
-const R = { l: 100, r: 432, t: 116, b: 707, cr: 7 };    // SOCCER: cr 7 (was 16): the corners are behind the goal lines, out of play; 7 stays above the keeper's radius (6.2) so the corner collision maths holds   // deep stands all around (SOCCER: the hoardings round the pitch, nearly square at the corners)
+const W = 590, H = 821;   // (Nov 30: 532 -> 590, the pitch widened to 40 x 30 yards)
+const R = { l: 100, r: 490, t: 116, b: 707, cr: 7 };    // SOCCER: cr 7 (was 16): the corners are behind the goal lines, out of play; 7 stays above the keeper's radius (6.2) so the corner collision maths holds   // deep stands all around (SOCCER: the hoardings round the pitch, nearly square at the corners)
 const CX = (R.l + R.r) / 2, CY = (R.t + R.b) / 2;
 const GL_TOP = R.t + 46, GL_BOT = R.b - 46;
 const TL_L = R.l + 7, TL_R = R.r - 7;     // SOCCER: the touchlines (the goal lines are GL_TOP / GL_BOT); beyond them, the run-off grass to the hoardings
-const PEN_HW = 98, PEN_D = 80, SIX_HW = 44, SIX_D = 27, PEN_SPOT = 54, CIRCLE_R = 44;   // penalty area, goal area, spot, centre circle
+// PITCH (Nov 30, Barry: the 3v3 tour chart, 40 x 30 yards). About 12.5 world units to the yard: goal line to goal line
+// is 499 (40 yd), touchline to touchline 376 (30 yd). Centre circle 5 yd radius. The KEEPER BOX (SIX_HW x SIX_D) is the
+// only box drawn: 8 ft deep, a little wider than the goal; only the keeper may play in it. PEN_HW / PEN_D are no longer
+// drawn: they are the AI's 'danger area' in front of goal (crossing targets, the keeper's claim zone).
+const PEN_HW = 98, PEN_D = 80, SIX_HW = 44, SIX_D = 33, PEN_SPOT = 54, CIRCLE_R = 62;   // danger area (not drawn), keeper box, spot, centre circle
 const GOAL_HW = 34, NET_D = 15, NET_H = 19;   // (Nov 25, Barry: 'a good bit bigger': 28 x 16 -> 34 x 19)          // half-width of the mouth, depth, crossbar height (SOCCER: a full-size goal, about four players wide)
 const GOAL_SC = GOAL_HW / 17.25;
 var GK_REACH = 2.3;   // (Nov 25: 1.9 -> 2.3, in step with the bigger goal: keepers reach about as far, relative to the goal, as before)   // tuned in simulated matches: about 2.5 goals a game, as before the goals grew                         // how much bigger than the hockey net it was tuned on: the keeper's reach scales with it
@@ -95,7 +99,7 @@ function benchGates(t) {
   return { off, on };
 }
 const WALK_LANE_X = [74, 72], BENCH_DOOR_X = 73, BACK_BENCH_X = BENCH_X0 + 7;   // corridor lanes, bench doorways, the back bench
-const CAMS = { CLOSE:{ w:340, h:252 }, WIDE:{ w:430, h:370 }, FULL:{ w:392, h:690 } };   // FULL: tall enough that the bottom end clears the commentary bar   // FULL: the whole rink with its boards, nets and goal lamps   // visible world height
+const CAMS = { CLOSE:{ w:340, h:252 }, WIDE:{ w:430, h:370 }, FULL:{ w:450, h:690 } };   // FULL: tall enough that the bottom end clears the commentary bar   // FULL: the whole rink with its boards, nets and goal lamps   // visible world height
 const NETS = [
   { team:1, x0:CX-GOAL_HW-2, x1:CX+GOAL_HW+2, y0:GL_TOP-NET_D, y1:GL_TOP, lineY:GL_TOP, front:+1 },
   { team:0, x0:CX-GOAL_HW-2, x1:CX+GOAL_HW+2, y0:GL_BOT, y1:GL_BOT+NET_D, lineY:GL_BOT, front:-1 },
@@ -345,6 +349,24 @@ function rimIntent(p, dx, dy) {
   }
   return true;
 }
+// KEEPER BOX (Nov 30, the 3v3 tour pitch): only the keeper plays in his box. Outfield players of both sides are held
+// at its edge (the ball can go in; the keeper deals with it). If the keeper has gone up for a corner the box is open,
+// so a ball can never be left stranded in it.
+function keeperBoxHome(gy) {
+  for (const t of [0, 1]) if (ownGoalY(t) === gy) { const g = goalies[t]; return !!(g && g.on !== false && !g.kUp && !(g.ghost)); }
+  return false;
+}
+function keeperBoxBlock(p, r) {
+  if (p.g || S.so || (S.phase !== 'live' && S.phase !== 'faceoff') || (S.mode && !S.mode.game)) return;
+  for (const gy of [GL_TOP, GL_BOT]) {
+    const inward = gy === GL_TOP ? 1 : -1, depth = (p.y - gy) * inward, dx = p.x - CX;
+    if (depth < -2 || depth > SIX_D + r || Math.abs(dx) > SIX_HW + r) continue;
+    if (!keeperBoxHome(gy)) continue;
+    const outFront = SIX_D + r - depth, outSide = SIX_HW + r - Math.abs(dx);
+    if (outFront <= outSide) { p.y = gy + inward * (SIX_D + r); if ((p.vy * inward) < 0) p.vy *= 0.2; }
+    else { p.x = CX + Math.sign(dx || 1) * (SIX_HW + r); if (p.vx * Math.sign(dx || 1) < 0) p.vx *= 0.2; }
+  }
+}
 function pushOutOfNets(e, r) {
   for (const n of NETS) {
     const x0 = n.x0 - r, x1 = n.x1 + r, y0 = n.y0 - r, y1 = n.y1 + r;
@@ -570,7 +592,7 @@ function drawComm() {
 //  GAME FLOW
 // ====================================================================
 function resetPlayerState(p) {
-  Object.assign(p, { windUp:null, dkOff:0, dkTarget:0, side:1, dkMove:null, dkHead:null, dkCd:0, dkSpam:0, dkAi:0, dkVuln:0, dkFake:0, sprint:false, gCharge:null, gpT:0, covering:0, roam:false, fetch:null, fetched:false, bite:null, gAim:null,
+  Object.assign(p, { windUp:null, dkPrep:null, hop:0, kickFT:0, dkOff:0, dkTarget:0, side:1, dkMove:null, dkHead:null, dkCd:0, dkSpam:0, dkAi:0, dkVuln:0, dkFake:0, sprint:false, gCharge:null, gpT:0, covering:0, roam:false, fetch:null, fetched:false, bite:null, gAim:null,
     recvT:-99, gLunge:0, down:0, stunType:null, rebT:-99, vx:0, vy:0, inx:0, iny:0, stun:0, slow:0, cd:0, lunge:0, poke:0, block:0, hold:0, charge:-1,
     fx:0, fy:attackDir(p.team), checkTarget:null, aim:null, foSwipe:0 });
 }
@@ -1539,7 +1561,7 @@ function releasePuck(p, vx, vy, blockFrames) {
   [vx, vy] = steerOffOwnNet(p, vx, vy);
   puck.cutTried = null; puck.deliberate = null;          // set again by a shot / pass / clear right after this
   puck.owner = null; puck.vx = vx; puck.vy = vy; puck.oneTimer = false; puck.shot = null; puck.air = false; puck.passFrom = null; puck.h = 0; puck.vh = 0;
-  puck.lastTouch = p; p.block = blockFrames; puck.passed.clear(); puck.iceTeam = null;
+  puck.lastTouch = p; p.block = blockFrames; puck.passed.clear(); puck.iceTeam = null; p.dkPrep = null;
 }
 const ownHalf = p => isUp(p.team) ? p.y > CY + 2 : p.y < CY - 2;
 
@@ -1601,6 +1623,7 @@ function releaseEdge(g, rel, d0, screened) {
   return e - SHOTX.norm;
 }
 function shoot(p, power) {
+  p.kickFT = 10;                                                  // (Nov 30) the follow-through (sprites.js footwork)
   if (typeof REC !== 'undefined' && REC.on) REC.lastShot = REC.total;
   if (!hasPuck(p)) { p.charge = -1; return; }
   power = clamp(power, 0, 1);
@@ -1732,6 +1755,7 @@ function aiTakesTheShot(p, m) {
   return true;
 }
 function pass(p, power = 0, aim = null) {
+  p.kickFT = 10;                                                  // (Nov 30) the follow-through (sprites.js footwork)
   if (!hasPuck(p)) return;
   let dx = p.fx, dy = p.fy;
   if (aim) { dx = aim.x; dy = aim.y; }                                  // aimed while skating another way
@@ -1974,6 +1998,7 @@ function resolveLunge(p) {
   }
   if (t.stun <= 0 && dd < reach) {
     const legalAtHit = hitLegal(t);
+    const hadIt = hasPuck(t);                                     // (Nov 30) for the late-challenge call
     if (backC > HIT.behindCos && !p.lungeBehind && !p.lungeStartFront && Math.random() > PLAY.behindAccident) {   // ended up behind him by accident: pull up, no contact
       p.lunge = 0; p.checkTarget = null; p.slow = 24; p.vx *= 0.4; p.vy *= 0.4;
       floaters.push({ x: p.x, y: p.y - 30, text: 'PULLS UP', life: 30, color: '#9fd0ff' });
@@ -2048,12 +2073,16 @@ function resolveLunge(p) {
       floaters.push({ x: t.x, y: t.y - 30, text: flat ? words[(Math.random() * words.length) | 0] : 'ROCKED!', life: 70, bubble: true });
     } else sfx.check();
     // from behind is only a penalty when it's a big hit or it puts the man on the ice; a bump from behind is play on
-    const foul = behind && (big || t.stunType === 'big') && S.rules && S.phase === 'live' && !S.so;
+    // (Nov 30) the referee setting decides how often: a big charge from behind, a small bump from behind (Strict), a LATE one
+    const rcf = typeof refCfg === 'function' ? refCfg() : { chargeBehind: 1, smallBehind: 0 };
+    const lateHit = !hadIt && typeof lateOn === 'function' && lateOn(t);
+    const foul = S.rules && S.phase === 'live' && !S.so && ((behind && (big || t.stunType === 'big') && Math.random() < rcf.chargeBehind) || (behind && !big && Math.random() < rcf.smallBehind));
     // INTERFERENCE: flattened a man who wasn't in the play (no puck, didn't just have it, not about to get it); the ref sees most
     const interf = !foul && big && t.stunType === 'big' && !legalAtHit && S.rules && S.phase === 'live' && !S.so && Math.random() < HIT.refInterf;
     if (big && typeof onBigHit === 'function') onBigHit(p, t, behind, foul);
     else if (!big && !foul && typeof onSmallHit === 'function') onSmallHit(p, t);
     if (foul && S.phase === 'live') callFoul('behind', p, t);
+    else if (lateHit && lateFoul(p, t)) {}
     else if (interf) callFoul('offpuck', p, t);
     else if (!foul) floaters.push({ x: t.x, y: t.y - (big ? 54 : 30), text: big ? 'BIG TACKLE!' : 'HIT!', life: 45, color: big ? '#ff6a4a' : '#ffd23f' });
     return;
@@ -2658,6 +2687,19 @@ function thinkCarrierAI(p) {
     if (pressure && inFront && dg < 140 && Math.random() < 0.04) return startShot(rand(0.05, 0.3));
     if ((pressure && Math.random() < 0.018 * (A(p, 'pas') / 5) && openTeammateAhead(p, true)) || (P.passEval === 0 && openTeammateAhead(p) && Math.random() < 0.25 * (A(p, 'pas') / 6))) { pass(p); if (!hasPuck(p)) return; }
   }
+  // (Nov 30) THE JUKE TELL: against a human defender the computer plants its foot for a moment before it cuts
+  // (sprites.js footwork draws the plant: wide, on the side opposite the cut). A sharp defender can read it.
+  if (p.dkPrep) {
+    if (!hasPuck(p)) p.dkPrep = null;
+    else if (--p.dkPrep.n <= 0) {
+      const q = p.dkPrep; p.dkPrep = null;
+      if (q.kind === 'dangle') { humanDekeMove(p, 'dangle'); p.aiDShot = true; }
+      else if (startDeke(p, q.dir)) { p.dkTarget = q.dir * DEKE_REACH; p.dkAi = 20; }
+      if (!hasPuck(p)) return;
+    }
+  }
+  const prepVsHuman = o => !p.dkPrep && o && o === ctrl && !S.autoAI && typeof FOOT !== 'undefined';
+  const prepN = () => FOOT.prep[S.diff] || 9;
   // the AI's dangle and spin-o-rama (Nov 22): none on EASY, some on NORMAL, the most on HARD (AI_DEKE)
   if (p.aiDShot && p.dkMove && p.dkMove.kind === 'dangle' && p.dkMove.t >= p.dkMove.dur * 0.4) { p.aiDShot = false; return startShot(rand(0.05, 0.3)); }   // the fake sold: snap it
   if (!pen && p.dkCd <= 0 && !p.dkAi && !p.dkMove && typeof humanDekeMove === 'function') {
@@ -2668,7 +2710,8 @@ function thinkCarrierAI(p) {
         p.aiSpinT = S.t;
         if (Math.random() < AI_DEKE.spin * lv * A(p, 'stk') / 5) { humanDekeMove(p, 'spin'); if (!hasPuck(p)) return; }
       } else if (near && inFront && dg < AI_DEKE.dangleZone && nd > 18 && nd < 40 && (near.x - p.x) * dgx + (near.y - p.y) * dgy > 0 && !near.windUp && Math.random() < AI_DEKE.dangle * lv * A(p, 'stk') / 5) {   // in close, a man in front: fake him, then shoot
-        humanDekeMove(p, 'dangle'); p.aiDShot = true; if (!hasPuck(p)) return;
+        if (prepVsHuman(near)) p.dkPrep = { kind: 'dangle', dir: 0, n: prepN() };
+        else { humanDekeMove(p, 'dangle'); p.aiDShot = true; if (!hasPuck(p)) return; }
       }
     }
   }
@@ -2677,7 +2720,8 @@ function thinkCarrierAI(p) {
     const g = gk(1 - t), dgk = dist(p, g);
     if (near && nd < 26 && (near.x - p.x) * dgx + (near.y - p.y) * dgy > 0 && Math.random() < 0.05 * A(p, 'stk') / 5) {
       const r = rightOf(p), side = Math.sign((near.x - p.x) * r.x + (near.y - p.y) * r.y) || 1;
-      if (startDeke(p, -side)) { p.dkTarget = -side * DEKE_REACH; p.dkAi = 20; }
+      if (prepVsHuman(near)) p.dkPrep = { kind: 'drag', dir: -side, n: prepN() };
+      else if (startDeke(p, -side)) { p.dkTarget = -side * DEKE_REACH; p.dkAi = 20; }
       if (!hasPuck(p)) return;
     } else if (inFront && dgk < 55 && Math.random() < 0.03 * A(p, 'stk') / 5) {
       const dir = Math.random() < 0.5 ? -1 : 1;
@@ -2788,13 +2832,14 @@ function thinkAI(p, plan) {
     const w = p.windUp, c = w.target;
     if (!c || !hasPuck(c) || p.stun > 0) { p.windUp = null; return; }
     const d = dist(p, c) || 1; p.fx = (c.x - p.x) / d; p.fy = (c.y - p.y) / d;
-    if (w.kind === 'check') steerTo(p, c.x + c.vx * 6, c.y + c.vy * 6, 1, 4); else { p.inx *= 0.5; p.iny *= 0.5; }   // a hit wind-up keeps closing (the '!' is the tell); a poke settles
+    if (w.kind === 'check') steerTo(p, c.x + c.vx * 6, c.y + c.vy * 6, 1, 4); else if (w.kind === 'slide') { p.inx *= 0.3; p.iny *= 0.3; } else { p.inx *= 0.5; p.iny *= 0.5; }   // a hit wind-up keeps closing (the '!' is the tell); a poke settles
     if (--w.t <= 0) {
       // a telegraphed HIT keeps coming until he's really in reach (up to 15 frames more, the '!' still showing): the tell
       // is your chance to read it and get out of the way, not a reason for the check to fall short
       if (w.kind === 'check' && d > TAC_BAL.checkReach + 2 && (w.ext = (w.ext || 0) + 1) <= 15) { w.t = 1; return; }
       p.windUp = null;
       if (w.kind === 'poke' && d < 30) { const ax = puck.x + (puck.vx || 0) * 3 - p.x, ay = puck.y + (puck.vy || 0) * 3 - p.y, ad = hyp(ax, ay) || 1; p.fx = ax / ad; p.fy = ay / ad; pokeCheck(p); }
+      else if (w.kind === 'slide' && d < 30) slideTackle(p);
       else if (w.kind === 'check' && d < 26) { const ok = bodyCheck(p); p.recoverT = 0; if (globalThis.HITDBG) HITDBG[ok ? 'lunge' : 'noTgt']++; }
       else if (w.kind === 'check' && globalThis.HITDBG) HITDBG.outOfReach++;
     }
@@ -3173,6 +3218,7 @@ function movePlayer(p) {
     }
   }
   pushOutOfNets(p, r - 1);
+  keeperBoxBlock(p, r);
   if (p.outroFree || (p.g && p.kUp)) { /* end-of-game lap, or a keeper up for a corner: anywhere */ }
   else if (p.g && (p.roam || p.fetch || (hasPuck(p) && p === ctrl))) {
     // your goalie skating with the puck: a limited area in front of the net (further out = less protection)
@@ -3192,7 +3238,8 @@ function movePlayer(p) {
   }
   if (p.down > 0) { p.down--; if (p.down === 0) { p.upT = S.t; p.pokeMiss = false; } } if (p.bumpCd > 0) p.bumpCd--; if (p.wobble > 0) p.wobble--;
   if (p.cd > 0) p.cd--; if (p.poke > 0) p.poke--; if (p.block > 0) p.block--; if (p.passCd > 0) p.passCd--;
-  p.anim += sp * 0.22;
+  p.anim += sp * 0.13;                                           // (Nov 30: 0.22 -> 0.13, a real running cadence: about 4.5 steps a second flat out)
+  if (p.kickFT > 0) p.kickFT--; if (p.hop > 0) p.hop--;
 }
 function collidePlayers(list = players) {
   for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
@@ -3671,8 +3718,24 @@ function slideTick() {
       if (o && o.team === p.team) continue;
       if (dBall < SLIDE.reach + 1.5 && (!o || dBall + SLIDE.ballFirst < hyp(o.x - p.x, o.y - p.y) + 4)) {   // the ball first: won
         p.slideHit = true;
+        // (Nov 30) FOOTWORK BEATS THE SLIDE: a carrier mid-move who read it (a roulette in its window, a drag-back away
+        // from the slider) hops over the legs and keeps the ball; the slider is left on the grass
+        if (o && !o.g && o.dkMove && o.dkMove.t <= o.dkMove.dur) {
+          const rr = rightOf(o), side = Math.sign((p.x - o.x) * rr.x + (p.y - o.y) * rr.y) || 1, fit = dekeBeats(o.dkMove, side, 'check');
+          const evade = fit * clamp((o.dkMove.read ? 0.8 : 0.58) + (A(o, 'stk') - 5) * 0.05 - (A(p, 'def') - 5) * 0.045 - (stamOf(o) < 35 ? 0.15 : 0), 0.2, 0.92);
+          if (fit > 0 && Math.random() < evade) {
+            o.hop = 14; o.vx += o.fx * 0.5; o.vy += o.fy * 0.5;
+            floaters.push({ x: o.x, y: o.y - 32, text: o.dkMove.read ? 'HURDLED IT!' : 'SKIPS OVER IT!', life: 45, color: '#ffd23f' });
+            say(['HE SKIPS RIGHT OVER THE SLIDE!', 'WHAT FEET! THE TACKLE GOES SAILING PAST!', 'HURDLES THE CHALLENGE AND HE\'S AWAY!'], 2, 0.8);
+            clipEvent('deke', { text: 'SKIPS THE SLIDE! ' + plTag(o), team: o.team, players: o.pl ? [o.pl.id] : [] }, 18);
+            excite(0.5); p.stun += 10; continue;
+          }
+        }
         const kx = p.vx * 0.9 + rand(-0.6, 0.6), ky = p.vy * 0.9 + rand(-0.6, 0.6);
-        if (o) { releasePuck(o, kx, ky, 26); o.slow = 30; if (Math.random() < 0.4) { o.stun = Math.max(o.stun, 24); o.stunType = 'trip'; o.down = 30; o.fall = 0; o.fallSide = Math.random() < 0.5 ? -1 : 1; } }
+        // a clean slide (ball first) knocks the ball loose AND takes his legs: down, legally (arcade rules, Nov 30)
+        if (o) { releasePuck(o, kx, ky, 26); o.slow = 30; o.stun = Math.max(o.stun, 30); o.stunType = 'trip'; o.down = 30; o.fall = 0; o.fallSide = Math.random() < 0.5 ? -1 : 1;
+          const s1 = hyp(o.vx, o.vy), hx1 = s1 > 0.4 ? o.vx / s1 : o.fx, hy1 = s1 > 0.4 ? o.vy / s1 : o.fy;
+          if (S.rules && typeof refCfg === 'function' && (p.x - o.x) * hx1 + (p.y - o.y) * hy1 < -2 && Math.random() < refCfg().cleanBehind) { callFoul('behind', p, o); continue; } }
         else { puck.vx = kx; puck.vy = ky; puck.h = 0; puck.vh = 0; }
         puck.lastTouch = p; puck.passTarget = null; puck.shot = null; puck.shotTeam = null;
         floaters.push({ x: p.x, y: p.y - 26, text: 'SLIDE TACKLE!', life: 40, color: '#ffd23f' });
@@ -3687,13 +3750,26 @@ function slideTick() {
         o.down = 46; o.stun = Math.max(o.stun, 48); o.stunType = 'trip'; o.fall = 0; o.fallSide = Math.random() < 0.5 ? -1 : 1;
         releasePuck(o, o.vx * 0.6, o.vy * 0.6, 30);
         floaters.push({ x: o.x, y: o.y - 30, text: behind ? 'FROM BEHIND!' : 'TRIPPED!', life: 40, color: '#ff7a6e' });
-        if (S.rules && Math.random() < (behind ? 0.9 : 0.45)) callFoul(behind ? 'behind' : 'trip', p, o);
+        const rc = typeof refCfg === 'function' ? refCfg() : { slideFront: 0.45, slideBehind: 0.9 };
+        if (S.rules && Math.random() < (behind ? rc.slideBehind : rc.slideFront)) callFoul(behind ? 'behind' : 'trip', p, o);
+      } else if (!o && typeof lateOn === 'function') {                                 // (Nov 30) the ball's gone: taking him now is LATE
+        const v = puck.lastTouch;
+        if (v && v.team !== p.team && !v.g && hyp(v.x - p.x, v.y - p.y) < SLIDE.reach && lateOn(v)) {
+          p.slideHit = true;
+          v.down = 40; v.stun = Math.max(v.stun, 42); v.stunType = 'trip'; v.fall = 0; v.fallSide = Math.random() < 0.5 ? -1 : 1;
+          floaters.push({ x: v.x, y: v.y - 30, text: 'LATE!', life: 40, color: '#ff7a6e' });
+          lateFoul(p, v);
+        }
       }
     } else if (cpuT(p.team) && S.phase === 'live' && !(p.stun > 0) && !(p.cd > 0) && !hasPuck(p) && S.cpuDelay <= 0) {
       const o = puck.owner;                                                           // the computer slides in now and then
       if (o && !o.g && o.team !== p.team) {
         const d = hyp(o.x - p.x, o.y - p.y);
-        if (d > 10 && d < 24 && Math.random() < SLIDE.aiRate * (S.diff === 'EASY' ? 0.5 : S.diff === 'HARD' ? 1.3 : 1) * (0.6 + A(p, 'def') * 0.08)) slideTackle(p);
+        if (d > 10 && d < 24 && !p.windUp && Math.random() < SLIDE.aiRate * (S.diff === 'EASY' ? 0.5 : S.diff === 'HARD' ? 1.3 : 1) * (0.6 + A(p, 'def') * 0.08)) {
+          // (Nov 30) THE TELL: he plants and sinks for a moment before he goes to ground (shorter on Hard, and no '!')
+          const dk = S.autoAI ? 'NORMAL' : S.diff;
+          p.windUp = { kind: 'slide', t: (typeof FOOT !== 'undefined' ? FOOT.slideWind[dk] : 10) || 10, target: o, quiet: !(DIFF[dk] && DIFF[dk].tell) };
+        }
       }
     }
   }
@@ -3732,6 +3808,7 @@ function airTick() {
 }
 // launch the ball in the air: it comes down about at (tx, ty); `hang` = frames until it would land
 function loftBall(p, tx, ty, hang, target) {
+  p.kickFT = 10;                                                  // (Nov 30) the follow-through (sprites.js footwork)
   const d = hyp(tx - puck.x, ty - puck.y) || 1, T = hang || clamp(18 + d * 0.12, 22, 56);
   const v = Math.min(8.5, d * (1 - AIR.fric) / (1 - Math.pow(AIR.fric, T)));   // (air drag over the flight: it lands where aimed)
   releasePuck(p, (tx - puck.x) / d * v, (ty - puck.y) / d * v, 14);
@@ -4442,11 +4519,10 @@ function buildRink() {
   const dot = (x, y, r = 1.6) => { c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill(); };
   ring(CX, CY, CIRCLE_R); dot(CX, CY);
   for (const [gy, s] of [[GL_TOP, 1], [GL_BOT, -1]]) {
-    c.strokeRect(CX - PEN_HW, s > 0 ? gy : gy - PEN_D, PEN_HW * 2, PEN_D);                     // the penalty area
-    c.strokeRect(CX - SIX_HW, s > 0 ? gy : gy - SIX_D, SIX_HW * 2, SIX_D);                     // the goal area
-    const sy = gy + s * PEN_SPOT; dot(CX, sy);                                                 // the penalty spot
-    const edge = gy + s * PEN_D, ang = Math.acos(clamp(Math.abs(edge - sy) / CIRCLE_R, 0, 1));   // the arc outside the box
-    if (s > 0) ring(CX, sy, CIRCLE_R, Math.PI / 2 - ang, Math.PI / 2 + ang); else ring(CX, sy, CIRCLE_R, -Math.PI / 2 - ang, -Math.PI / 2 + ang);
+    // the KEEPER BOX (3v3 tour pitch): one box, 8 ft deep, a touch wider than the goal; only the keeper plays in it
+    c.save(); c.globalAlpha = 0.1; c.fillStyle = '#ffffff'; c.fillRect(CX - SIX_HW, s > 0 ? gy : gy - SIX_D, SIX_HW * 2, SIX_D); c.restore();
+    c.strokeRect(CX - SIX_HW, s > 0 ? gy : gy - SIX_D, SIX_HW * 2, SIX_D);
+    dot(CX, gy + s * PEN_SPOT, 1.3);                                                          // the penalty spot
   }
   for (const [x, y, a0] of [[TL_L, GL_TOP, 0], [TL_R, GL_TOP, Math.PI / 2], [TL_R, GL_BOT, Math.PI], [TL_L, GL_BOT, -Math.PI / 2]]) ring(x, y, 5, a0, a0 + Math.PI / 2);   // corner arcs
   // centre circle: the home crest, mown into the grass
@@ -5140,7 +5216,7 @@ function worldTags(near) {
     for (let k = 0; k < 3; k++) { const a = S.t * 0.15 + k * 2.09; ctx.fillStyle = k === 1 ? '#ffffff' : '#ffd23f'; ctx.fillRect(q.x + Math.cos(a) * 7 - 0.5, q.y - 30 + Math.sin(a) * 2 - 0.5, 1.2, 1.2); }
     ctx.globalAlpha = 1;
   }
-  for (const q of players) if (q.windUp && nearOK(near, q.x)) { toWorld(); const k = q.windUp.t; text('!', q.x, q.y - 44 - (k & 2 ? 1 : 0), q.windUp.kind === 'check' ? '#ff6a4a' : '#ffd23f', 15, 'center', '#000'); }
+  for (const q of players) if (q.windUp && !q.windUp.quiet && nearOK(near, q.x)) { toWorld(); const k = q.windUp.t; text('!', q.x, q.y - 44 - (k & 2 ? 1 : 0), q.windUp.kind === 'check' ? '#ff6a4a' : '#ffd23f', 15, 'center', '#000'); }
 }
 // run a world-drawing function on a stands canvas: every world transform helper is pointed at that canvas meanwhile
 function drawWorldOn(c, ox, oy, scale, fn) {

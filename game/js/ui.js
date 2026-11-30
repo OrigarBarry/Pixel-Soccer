@@ -216,7 +216,7 @@ function attrBars(p, cmp) {
 const stars = n => '★'.repeat(Math.round(n / 2)) + '☆'.repeat(5 - Math.round(n / 2));
 
 // ---------- settings (kept in this browser)
-const SETTING_KEYS = ['diff', 'speed', 'cam', 'camPref', 'periodLen', 'rules', 'assist', 'sound', 'pres', 'textSize'];
+const SETTING_KEYS = ['diff', 'speed', 'cam', 'camPref', 'periodLen', 'rules', 'ref', 'assist', 'sound', 'pres', 'textSize'];
 function loadSettings() { try { const o = JSON.parse(localStorage.getItem('psbk-settings') || '{}'); for (const k of SETTING_KEYS) if (o[k] != null) S[k] = k === 'pres' ? Object.assign(S.pres, o[k]) : o[k]; if (!o.camV) S.cam = 'FULL'; if (!o.spdV) S.speed = 'NORMAL'; if (!(o.camV >= 7)) S.camPref = o.cam && o.cam !== 'FULL' && CAMS[o.cam] ? o.cam : 'AUTO'; } catch (e) {} if (!SPEEDS[S.speed]) S.speed = 'NORMAL'; if (!S.camPref || (S.camPref !== 'AUTO' && !CAMS[S.camPref])) S.camPref = 'AUTO'; if (typeof applyCamPref === 'function') applyCamPref(); applyTextSize(); }   // (Normal became the default speed everywhere, v2)   // Full became the default camera (v6)
 function saveSettings() { try { localStorage.setItem('psbk-settings', JSON.stringify(Object.assign({ camV: 7, spdV: 2 }, Object.fromEntries(SETTING_KEYS.map(k => [k, S[k]]))))); } catch (e) {} }
 // what each camera shows: the rink with the visible frame (immediate preview in Settings)
@@ -228,8 +228,8 @@ function drawCamPreview(cv) {
   c.fillStyle = '#3a8a36'; c.fillRect(ox + R.l * sc, oy + R.t * sc, (R.r - R.l) * sc, (R.b - R.t) * sc);      // SOCCER (Nov 24 nightly): grass and pitch lines, not ice
   c.fillStyle = '#eef2ea'; c.fillRect(ox + R.l * sc, oy + CY * sc, (R.r - R.l) * sc, 1);
   if (typeof PEN_HW !== 'undefined' && typeof GL_TOP !== 'undefined') { c.strokeStyle = '#eef2ea'; c.lineWidth = 1;
-    c.strokeRect(Math.round(ox + (CX - PEN_HW) * sc) + 0.5, Math.round(oy + GL_TOP * sc) + 0.5, Math.round(PEN_HW * 2 * sc), Math.round(PEN_D * sc));
-    c.strokeRect(Math.round(ox + (CX - PEN_HW) * sc) + 0.5, Math.round(oy + (GL_BOT - PEN_D) * sc) + 0.5, Math.round(PEN_HW * 2 * sc), Math.round(PEN_D * sc)); }
+    c.strokeRect(Math.round(ox + (CX - SIX_HW) * sc) + 0.5, Math.round(oy + GL_TOP * sc) + 0.5, Math.round(SIX_HW * 2 * sc), Math.round(SIX_D * sc));   // the keeper boxes (Nov 30)
+    c.strokeRect(Math.round(ox + (CX - SIX_HW) * sc) + 0.5, Math.round(oy + (GL_BOT - SIX_D) * sc) + 0.5, Math.round(SIX_HW * 2 * sc), Math.round(SIX_D * sc)); }
   const cam = CAMS[S.cam], fw = Math.min(W, cam.w) * sc, fh = Math.min(H, cam.h) * sc, fx = ox + (W * sc - fw) / 2, fy = oy + (S.cam === 'FULL' ? 0 : H * sc * 0.55 - fh / 2);
   c.strokeStyle = '#ffd23f'; c.lineWidth = 2; c.strokeRect(fx, fy, fw, fh);
   c.fillStyle = '#ffd23f'; c.font = "8px 'PH Pixel', monospace"; c.fillText(camLabel(), 6, 12);
@@ -322,7 +322,7 @@ function scrHowTo() {
       sec('AUTO-ARRANGE', 'In ROSTER: lines built for each line\'s tactic, with the reasons. AUTO LINES ON runs it before every game.'),
       sec('THREAT MARKERS', 'Under every stamina bar: grey, green, blue, purple, gold = depth to elite. Badges: shield (defender), crosshair (sniper), arrow (playmaker), bolt (speed), fist (hard man), star (their best). Gold ring: elite. A pulsing badge has 2+ points tonight.'))) },
     { label: 'YOUR KEEPER', el: h('div', { class: 'panel htgrid' }, h('div', null,
-      li(mv(), 'Run a few slow strides to open a passing angle. Inside the six-yard box area nobody may touch him; far out, a poke tackle can strip him (keepers are never shoulder-charged).'),
+      li(mv(), 'Run a few slow strides to open a passing angle. Inside his keeper box nobody may touch him; far out, a poke tackle can strip him (keepers are never shoulder-charged).'),
       li(h('span', null, k('check'), ' / ', k('shoot')), 'Tap for a quick short pass. Hold to charge a harder, longer pass; while holding, the arrows aim it and the keeper stands still. Release to pass. Hard passes are less accurate.'),
       li(k('cover'), 'Kick it long: the keeper punts it upfield (toward a teammate if he can find one).'),
       li('Clock', 'Play the ball within 5 seconds or the keeper punts it automatically.'))) },
@@ -330,8 +330,10 @@ function scrHowTo() {
       sec('ROLLING SUBS', 'Three lines rotate automatically every 45-60 seconds. Tired players slow down; rested ones recover on the bench.'),
       sec('OUT OF PLAY', 'Over a touchline: a throw-in to the other side. Over the goal line: a corner if the defenders put it there, otherwise a goal kick. The taker must play the ball from the spot.'),
       sec('KICKOFFS', 'The side that conceded kicks off. No offside in 3-on-3.'),
-      sec('FOULS & CARDS', 'Tripping, a late tackle from behind, a foul on the keeper, and flattening a player who doesn\'t have the ball. A foul is a free kick and a yellow card. Two yellows, or a reckless tackle from behind, is a RED: he\'s sent off for the rest of the match and a substitute comes on (it stays 3-on-3, but your bench gets shorter). A foul in the box, or one that denies a clear chance, is a penalty kick.'),
-      sec('ADVANTAGE', 'Fouled anywhere but near your own goal, and your team can still get to the ball first? The referee shouts PLAY ON and lets you keep attacking (the yellow card is still given). If they win the ball straight back, he brings it back for your free kick.'),
+      sec('TACKLING', 'Arcade rules: a slide tackle that wins the ball first knocks it loose AND puts the dribbler down, and that is legal. A clean poke and a shoulder charge from the front or side are legal too. Footwork beats them: a roulette or a drag-back away from the tackler, timed as he commits, skips over the slide.'),
+      sec('KEEPER BOX', 'The box in front of each goal belongs to the keeper: outfield players of both sides cannot go in (the ball can). If the keeper has gone up for a corner, the box is open.'),
+      sec('FOULS & CARDS', 'A foul is taking the man first, going through him from behind, a late challenge after the ball has gone, a foul on the keeper, or flattening a player away from the ball. A foul is a free kick, and the referee may show a yellow. Two yellows, or a reckless tackle from behind, is a RED: he is sent off and a substitute comes on (it stays 3-on-3, but your bench gets shorter). A foul in or just in front of the keeper box, or one from behind that stops a clear run on goal, is a PENALTY KICK. Settings > REFEREE: Lenient lets more go, Strict calls and books more.'),
+      sec('ADVANTAGE', 'Fouled anywhere but near your own goal, and your team can still get to the ball first? The referee shouts PLAY ON and lets you keep attacking (any card is still given). If they win the ball straight back, he brings it back for your free kick.'),
       sec('ADDED TIME', 'When the clock runs out, the fourth official adds 1 to 5 minutes for goals, fouls and injuries in that half. The clock turns green and counts down the added time (+0:07). If you are attacking near the box when it runs out, the referee lets the move finish.'),
       sec('DRAWS & TIES', 'League games can end level: 3 points for a win, 1 for a draw. Cup and playoff ties go to extra time, then a penalty shootout.'),
       sec('HALF-TIME', 'The groundskeeper mows the pitch while the big screen replays the highlights. Press SPACE to skip.'))) },
@@ -496,8 +498,9 @@ function scrSettings(back) {
       optBtn('CAMERA', camLabel, () => { S.camPref = nextCamPref(); applyCamPref(); drawCamPreview(camPrev); }),
       optBtn('HALF LENGTH', () => fmtToi(S.periodLen), () => { const ls = [60, 100, 120, 180]; S.periodLen = ls[(ls.indexOf(S.periodLen) + 1) % ls.length]; }),
       optBtn('FOULS & CARDS', () => S.rules ? 'ON' : 'OFF', () => { S.rules = !S.rules; }),
+      optBtn('REFEREE', () => !S.rules ? 'OFF' : (S.ref || 'NORMAL'), () => { if (!S.rules) return; const L = ['LENIENT', 'NORMAL', 'STRICT']; S.ref = L[(L.indexOf(S.ref || 'NORMAL') + 1) % L.length]; }),
       optBtn('PICKUP & PASS ASSIST', () => S.assist ? 'ON' : 'OFF', () => { S.assist = !S.assist; }),
-      h('div', { class: 'hint' }, 'Two halves of this length make a game. Pass assist also aims your keeper\'s passes.'))),
+      h('div', { class: 'hint' }, 'Two halves of this length make a game. Referee: how often fouls are called and booked (Lenient lets more go, Strict cards more). Pass assist also aims your keeper\'s passes.'))),
     h('div', { class: 'setcol' }, h('div', { class: 'panel' }, h('h3', { style: { marginTop: 0 } }, 'CAMERA PREVIEW'), camPrev),
       // what you see around the game (moved beside the camera so the tab fits on one screen)
       h('div', { class: 'panel' }, h('h3', { style: { marginTop: 0 } }, 'DISPLAY'),

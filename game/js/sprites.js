@@ -72,7 +72,7 @@ function stickGeo(p, reachBoost) {
   const d0 = p.dkOff || 0, bh = typeof BACKHAND_OFF !== 'undefined' ? -s * BACKHAND_OFF : -s * 12;
   const k = Math.min(1, Math.min(Math.abs(d0), Math.abs(d0 - bh)) / DEKE_REACH), off = d0 / PSS;   // reach shortens mid-move, full again at rest on either side
   const kUp = clamp(-fy, 0, 1);                                                   // facing up the ice (seen from behind): the blade sits closer to his skates, further out to the side
-  const R = (10 + reachBoost * 1.5) * (1 - 0.3 * k), lat = (s * 3 + off) * (1 + 0.3 * kUp);   // SOCCER: the ball sits just in front of his strong foot
+  const R = (10 + reachBoost * 1.5 + touchOffset(p, s)) * (1 - 0.3 * k), lat = (s * 3 + off) * (1 + 0.3 * kUp);   // SOCCER: the ball sits just in front of his strong foot
   const blade = { x: fx * R + rx * lat, y: (fy * R * (1 - 0.8 * kUp) + ry * lat * 0.65) * 0.85 };   // (side-on, the sideways spread is mostly depth)
   const bk = clamp(-d0 * s / (typeof BACKHAND_OFF !== 'undefined' ? BACKHAND_OFF : 12), 0, 1), ts = s * (1 - 2 * bk);   // on the backhand the hands roll over: the whole stick mirrors
   const top = { x: -rx * ts * 5 + fx * 2, y: -16 - ry * ts * 2 };
@@ -239,6 +239,62 @@ function keeperShirt(G, C, team) {
   return { main, dark, light: darker(main, -0.15), trim, pants: darker(dark, 0.25), style };
 }
 
+// ---------- FOOTWORK (Nov 30, Barry: "what their feet are doing has to make sense; feet are a soccer player's cues")
+// Legs are [x, lift] in sprite pixels (x -4 and 1 at rest; lift > 0 = off the ground, < 0 = a step toward the camera).
+// THE RUN: each leg has a STANCE (planted: the foot lands in front and the body passes over it, so the foot slides
+// back relative to him exactly as the grass would) and a SWING (lifted, coming through to the front). The cadence is
+// tied to his speed (engine: p.anim), so faster players take the same strides more often, and nobody's feet skate.
+// THE KICK: the standing foot plants beside the ball, the kicking leg draws back as the shot charges, then swings
+// through and up (p.kickFT). THE TELLS: before a juke the dribbler plants his outside foot wide (the cut goes the
+// other way); before a slide or a poke a defender sinks and plants his lead foot toward you (p.windUp). Read them.
+const FOOT = { stride: 1.4, strideK: 1.6, lift: 1, liftK: 2, prep: { EASY: 12, NORMAL: 9, HARD: 6 }, slideWind: { EASY: 14, NORMAL: 10, HARD: 6 } };
+function footwork(p, geo, sp) {
+  const base = [-4, 1], f = clamp(sp / 2.05, 0, 1.25);
+  const L = [[base[0], 0], [base[1], 0]];
+  if (p.hop > 0) { const h = Math.round(Math.sin((14 - p.hop) / 14 * Math.PI) * 3); return { legs: [[base[0] + 1, h], [base[1] - 1, h]], bob: h }; }   // hurdling a slide
+  const wU = p.windUp;
+  if (wU && (wU.kind === 'slide' || wU.kind === 'poke')) {          // THE TACKLE TELL: he sinks and plants his lead foot
+    const sx = (wU.target ? wU.target.x - p.x : p.fx) >= 0 ? 1 : -1, lead = sx > 0 ? 1 : 0;
+    L[lead] = [base[lead] + sx * 2, wU.kind === 'slide' ? -1 : 0]; L[1 - lead] = [base[1 - lead], 1];
+    return { legs: L, bob: -1, lean: sx * (wU.kind === 'slide' ? 2 : 1) };   // sinks and leans in toward you
+  }
+  const m = p.dkPrep || (p.dkMove && p.dkMove.kind !== 'spin' && p.dkMove.t < p.dkMove.dur * 0.4 ? p.dkMove : null);
+  if (m) {                                                         // THE JUKE TELL: the plant foot, wide, opposite the cut
+    const dir = m.dir || 0;
+    if (!dir) return { legs: [[base[0] - 1, 0], [base[1] + 1, 0]], bob: -1, lean: (S.t >> 2) & 1 ? 1 : -1 };   // a stutter step: feet set wide, shoulders rocking
+    const r = typeof rightOf === 'function' ? rightOf(p) : { x: 1, y: 0 }, cx = r.x * dir + (Math.abs(r.x) < 0.3 ? 0.01 * dir : 0);
+    const plant = cx > 0 ? 0 : 1, go = 1 - plant, out = plant === 0 ? -1 : 1;
+    L[plant] = [base[plant] + out * 2, 0]; L[go] = [base[go] - out, 2];
+    return { legs: L, bob: 0, lean: -out };                        // the shoulders already going with the cut
+  }
+  const kickLeg = geo && geo.rest ? (geo.rest.x >= 0 ? 1 : 0) : 1, ks = kickLeg ? 1 : -1;
+  if (geo && geo.wind > 0.3) {                                     // THE KICK, wound up: standing foot planted by the ball
+    L[1 - kickLeg] = [base[1 - kickLeg] + ks, 0]; L[kickLeg] = [base[kickLeg] + ks, 2 + (geo.wind > 0.7 ? 1 : 0)];
+    return { legs: L, bob: 0 };
+  }
+  if (p.kickFT > 0) {                                              // ...and the follow-through, across and up
+    const k = p.kickFT / 10;
+    L[1 - kickLeg] = [base[1 - kickLeg], 0]; L[kickLeg] = [base[kickLeg] - ks * Math.round(2 * (1 - k)), Math.round(4 * Math.sin(k * Math.PI))];
+    return { legs: L, bob: 1 };
+  }
+  if (sp <= 0.3) return { legs: L, bob: 0 };
+  const mx = (p.vx || 0) / sp, my = (p.vy || 0) / sp, stride = FOOT.stride + FOOT.strideK * Math.min(1, f), amp = FOOT.lift + FOOT.liftK * Math.min(1, f), TAU = Math.PI * 2;
+  for (let i = 0; i < 2; i++) {
+    const ph = (((p.anim || 0) + i * Math.PI) % TAU + TAU) % TAU;
+    let rel, lift = 0;
+    if (ph < Math.PI) { rel = 2 * ph / Math.PI - 1; lift = Math.sin(ph) * amp; }   // swing: from behind him to in front
+    else rel = 1 - 2 * (ph - Math.PI) / Math.PI;                                   // stance: lands in front, ends behind
+    L[i] = [base[i] + clamp(Math.round(mx * stride * rel), -2, 2), Math.round(lift - my * stride * rel * 0.6)];
+  }
+  return { legs: L, bob: f > 0.4 && Math.abs(Math.sin(p.anim || 0)) > 0.85 ? 1 : 0 };
+}
+// where, in his stride, the ball is: knocked ahead by the ball-side foot as it comes through, then he runs onto it
+function touchOffset(p, s) {
+  const sp = hyp(p.vx || 0, p.vy || 0);
+  if (!(typeof hasPuck === 'function' && hasPuck(p)) || sp < 0.5 || p.dkHead || p.charge >= 0 || p.g) return 0;
+  const i = s > 0 ? 1 : 0, TAU = Math.PI * 2, fr = ((((p.anim || 0) - (Math.PI / 2 - i * Math.PI)) % TAU) + TAU) % TAU / TAU;
+  return 3.2 * Math.min(1, sp / 2) * Math.sin(Math.PI * fr);
+}
 // ---------- skater
 function drawSkater(p) { return drawBodyFit(p.x, p.y, () => drawSkaterBody(p)); }
 function drawSkaterBody(p, K) {   // K: a keeper's kit ({ C, glove, hands }): the same body as everyone else, in his own colours
@@ -265,8 +321,9 @@ function drawSkaterBody(p, K) {   // K: a keeper's kit ({ C, glove, hands }): th
   const windUp = !!(geo && geo.wind > 0.3), stickBehind = geo && (windUp ? !!geo.behindUs : back);   // wound up: hidden behind him going up the ice, across his chest coming down it
   if (stickBehind) drawStick(p, pokeBoost, geo);
   // SOCCER: boots, long socks, bare knees, shorts (the kicking foot lifts as he winds up a shot)
-  const kick = geo && geo.wind > 0.3 ? 2 : 0;
-  drawLegsKit(C, G, LK, [[-4 + la, 0], [1 - la, kick]]);   // slim legs, 3 wide: x -4..-2 and 1..3
+  const FW = footwork(p, geo, sp);                         // (Nov 30) the run cycle, the kick and the foot tells
+  drawLegsKit(C, G, LK, FW.legs);   // slim legs, 3 wide: x -4..-2 and 1..3 at rest
+  if (FW.bob || FW.lean) ctx.translate(FW.lean || 0, -FW.bob);                   // up in the air mid-stride (or sunk low, planting for a tackle)
   drawShortsKit(C, G);
   // SOCCER: no stick in his hands: arms swing as he runs, and go out for balance as he winds up a kick
   let armHands = K && K.hands ? K.hands(ln) : geo && geo.wind > 0.3 ? [{ x: -12 + ln, y: -17 }, { x: 11 + ln, y: -16 }] : [{ x: -9 + ln, y: -13 + la }, { x: 8 + ln, y: -13 - la }];

@@ -20,6 +20,9 @@ The nightly run takes the top unticked item under "Next up". Barry and his chats
 (Nothing waiting. Barry answered the four questions on 24 Nov, see "Barry's decisions" below.)
 
 ## Barry's decisions
+- 30 Nov 2026: **Pitch = the 3v3 tour chart, 40 x 30 yards**, 5-yard centre circle. **One keeper box** that wraps the goal (goals stay the bigger size); only the keeper plays in it. Done.
+- 30 Nov 2026: **Arcade contact + a referee setting** (Lenient / Normal / Strict): clean slides knock the ball loose and trip the dribbler legally; man first, from behind or late is a foul; not every foul is a card. Done.
+- 30 Nov 2026: **Full footwork pass**: real run cycle, touches in stride, plant-and-swing kick, readable foot tells before jukes and slides. Done.
 - 25 Nov 2026: **Bigger goals** ("a good bit bigger"), as long as a good enough keeper can still jump to reach them. Done: 34 x 19.
 - 24 Nov 2026: **Goals stay high** (about 5 a match). Arcade scoring is fine; don't tune it down.
 - 24 Nov 2026: **Keeper goes up for a last-minute corner** when his team is losing: yes, build it.

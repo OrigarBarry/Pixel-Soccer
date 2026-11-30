@@ -176,13 +176,45 @@ function fixExtra(t) {
   }
 }
 
+// ---------- THE REFEREE (Nov 30, Barry: "Arcade + ref setting"). Arcade contact: a clean slide (ball first) knocks it
+// loose AND puts the dribbler down, legally; a clean poke and a shoulder charge from the front or side are legal.
+// Fouls: taking the man first, going through him from behind, or a LATE challenge (after the ball has gone). How often
+// the ref blows for those, and how often a foul is also a card, is the Settings > REFEREE choice. Not every foul is a
+// card any more: many are just a free kick.
+//   slideFront / slideBehind  chance a man-first slide is whistled (from in front or the side / from behind)
+//   cleanBehind               chance a clean slide that came through from behind is still called (Strict only)
+//   tripMul                   scales the missed-poke trip chance      chargeBehind  a big charge from behind is whistled
+//   smallBehind               a small bump from behind is whistled    lateGrace     frames after he lets the ball go
+//   late                      chance a late hit is whistled           card          chance each kind of foul is a yellow
+//   red                       chance a foul from behind or a late one is a straight red (x2.5 if it stopped a clear chance)
+const REF = {
+  LENIENT: { slideFront: 0.3,  slideBehind: 0.75, cleanBehind: 0,   tripMul: 0.6, chargeBehind: 0.6, smallBehind: 0,    lateGrace: 30, late: 0.4,
+             card: { trip: 0.1,  behind: 0.5, late: 0.35, offpuck: 0.2, interf: 0.3 }, red: 0.03 },
+  NORMAL:  { slideFront: 0.5,  slideBehind: 0.9,  cleanBehind: 0,   tripMul: 1,   chargeBehind: 1,   smallBehind: 0,    lateGrace: 18, late: 0.7,
+             card: { trip: 0.25, behind: 0.8, late: 0.6,  offpuck: 0.4, interf: 0.5 }, red: 0.07 },
+  STRICT:  { slideFront: 0.75, slideBehind: 1,    cleanBehind: 0.3, tripMul: 1.4, chargeBehind: 1,   smallBehind: 0.35, lateGrace: 10, late: 0.95,
+             card: { trip: 0.5,  behind: 1,   late: 0.9,  offpuck: 0.7, interf: 0.8 }, red: 0.14 },
+};
+const REFS = ['LENIENT', 'NORMAL', 'STRICT'];
+const refCfg = () => REF[S.ref] || REF.NORMAL;
+// is a challenge on him LATE? He doesn't have the ball, had it a moment ago, and the grace time has run out
+function lateOn(v) {
+  if (!v || v.g || hasPuck(v)) return false;
+  const since = S.t - (v.hadPuckT ?? -999);
+  return since > refCfg().lateGrace && since < 60 && puck.lastTouch === v;
+}
+// a late challenge: maybe whistled. Returns true if it was
+function lateFoul(off, vic) {
+  if (!S.rules || S.phase !== 'live' || S.so || Math.random() >= refCfg().late) return false;
+  return callFoul('late', off, vic);
+}
 // ---------- penalties
 function zoneOf(team, y) {          // relative to that team: its own (defensive) zone, neutral, or attacking
   const own = isUp(team) ? y > BLUE_BOT : y < BLUE_TOP, att = isUp(team) ? y < BLUE_TOP : y > BLUE_BOT;
   return own ? 'def' : att ? 'off' : 'neu';
 }
-const FOUL_NAME = { trip: 'TRIPPING', behind: 'TACKLE FROM BEHIND', interf: 'FOUL ON THE KEEPER', offpuck: 'OBSTRUCTION' };
-const FOUL_POP = { trip: 'TRIPPED!', behind: 'FROM BEHIND!', interf: 'FOUL ON THE KEEPER!', offpuck: 'OBSTRUCTION!' };
+const FOUL_NAME = { trip: 'TRIPPING', behind: 'TACKLE FROM BEHIND', interf: 'FOUL ON THE KEEPER', offpuck: 'OBSTRUCTION', late: 'LATE CHALLENGE' };
+const FOUL_POP = { trip: 'TRIPPED!', behind: 'FROM BEHIND!', interf: 'FOUL ON THE KEEPER!', offpuck: 'OBSTRUCTION!', late: 'LATE!' };
 function callFoul(kind, off, vic) {
   if (!S.rules || S.phase !== 'live' || S.so || !off || !vic || off.team === vic.team) return false;
   const zone = zoneOf(off.team, (off.y + vic.y) / 2);
@@ -197,10 +229,13 @@ function callFoul(kind, off, vic) {
   const fromBehind = ((off.x - vic.x) * (CX - vic.x) + (off.y - vic.y) * (gyD - vic.y)) < 0;
   const nobodyBack = teamSkaters(off.team).every(o => o === off || hyp(o.x - CX, o.y - gyD) > vd - 4);
   const clearChance = kind !== 'offpuck' && zone === 'def' && vd < RK(170) && fromBehind && nobodyBack;
-  const inBox = Math.abs(vic.x - CX) < PEN_HW && (vic.y - gyD) * attackDir(off.team) >= -2 && Math.abs(vic.y - gyD) < PEN_D;   // SOCCER: a foul in the box
-  if (inBox || (clearChance && Math.abs(vic.y - gyD) < PEN_D + 30)) {              // denied a clear scoring chance: penalty shot (the queue is untouched)
+  // (Nov 30, 3v3 tour pitch: no big penalty area) a PENALTY for a foul in or right in front of the keeper box (within
+  // about 3 yards of it), or for a foul from behind that stops a clear run on goal
+  const inBox = Math.abs(vic.x - CX) < SIX_HW + 14 && (vic.y - gyD) * attackDir(off.team) >= -2 && Math.abs(vic.y - gyD) < SIX_D + 38;
+  if (inBox || clearChance) {              // denied a clear scoring chance: penalty shot (the queue is untouched)
     addedStop(1);
-    const card = giveCard(off, kind, kind === 'behind' && clearChance && Math.random() < BAL.card.straightRed);   // (a penalty is usually punishment enough: a yellow)
+    const rc = refCfg(), straightP = (kind === 'behind' || kind === 'late') && clearChance && Math.random() < rc.red * 2.5;
+    const card = straightP || Math.random() < (rc.card[kind] ?? 0.5) ? giveCard(off, kind, straightP) : null;   // (a penalty is usually punishment enough: often no card)
     say([`${FOUL_NAME[kind]}! THAT'S A PENALTY KICK!`, `THE REF POINTS TO THE SPOT. PENALTY KICK FOR THE ${TEAM[vic.team].nick.toUpperCase()}!`], 3);
     whistle('PENALTY KICK', FOUL_NAME[kind] + ' - ' + plTagPl(off.pl) + (card ? ' · ' + CARD_NAME[card] : ''), () => { if (card === 'red' || card === 'second') sendOff(off.team); setupPenaltyShot(vic.team, vic); }, 140);
     return true;
@@ -209,9 +244,16 @@ function callFoul(kind, off, vic) {
   // SOCCER CARDS (no sin bin): a yellow is a warning; a second yellow, or a straight red for a reckless tackle from
   // behind, sends him off for the rest of the match. A substitute comes straight on, so it stays 3-on-3, but the bench
   // is one man shorter (and a red-carded star is gone for the night)
-  const straight = kind === 'behind' && Math.random() < BAL.card.straightRed;
-  if (advantageCheck(kind, off, vic, fx, fy, straight)) return true;   // PLAY ON (see ADVANTAGE below)
+  const rc = refCfg(), straight = (kind === 'behind' || kind === 'late') && Math.random() < rc.red * (clearChance ? 2.5 : 1);
+  const book = straight || Math.random() < (rc.card[kind] ?? 0.5);              // (Nov 30) not every foul is a card
+  if (advantageCheck(kind, off, vic, fx, fy, straight, book)) return true;   // PLAY ON (see ADVANTAGE below)
   addedStop(ADDED.stopW);
+  if (!book) {
+    if (MS && off.pl) { const st = pst(off.pl, t); st.fls = (st.fls || 0) + 1; }
+    say([`${FOUL_NAME[kind]}. FREE KICK, BUT NO CARD.`, `THE REF HAS A WORD WITH ${plTagPl(pl)}. FREE KICK.`, `FREE KICK. ${plTagPl(pl)} GETS AWAY WITH A TALKING-TO.`], 3);
+    whistle('FREE KICK', FOUL_NAME[kind] + ' - ' + plTagPl(pl), () => { S.kickNext = 1 - t; setupFaceoff(fx, fy); }, 90);
+    return true;
+  }
   const card = giveCard(off, kind, straight);
   if (card === 'red') say([`${FOUL_NAME[kind]}! STRAIGHT RED! ${plTagPl(pl)} IS SENT OFF!`, `OH, THAT'S RECKLESS. RED CARD, AND ${plTagPl(pl)} IS OFF.`], 3);
   else if (card === 'second') say([`THAT'S HIS SECOND YELLOW! ${plTagPl(pl)} IS SENT OFF!`, `SECOND BOOKING, SO IT'S RED. ${plTagPl(pl)} TAKES THE LONG WALK.`], 3);
@@ -317,7 +359,7 @@ function tripCheck(p, mul = 1) {
   const spd = hyp(o.vx, o.vy) / Math.max(0.5, baseSpeed(o));
   if (spd < 0.7) return false;                                 // a carrier going slowly just stops or steps over it
   const behind = (p.x - o.x) * o.vx + (p.y - o.y) * o.vy < 0;
-  const chance = BAL.pen.trip * (1.45 - A(p, 'def') * 0.09) * (behind ? 1.6 : 0.8) * traitMul(p.pl, 'penMul') * (cpuT(p.team) ? DIFF[S.diff].tripMul || 1 : 1) * mul;
+  const chance = BAL.pen.trip * (1.45 - A(p, 'def') * 0.09) * (behind ? 1.6 : 0.8) * traitMul(p.pl, 'penMul') * (cpuT(p.team) ? DIFF[S.diff].tripMul || 1 : 1) * mul * refCfg().tripMul;
   if (Math.random() >= chance) return false;
   o.down = 46; o.stun = Math.max(o.stun, 48); o.stunType = 'trip'; o.fall = 0; o.fallSide = Math.random() < 0.5 ? -1 : 1;
   releasePuck(o, o.vx * 0.6, o.vy * 0.6, 30);
@@ -853,7 +895,7 @@ function clockText() { return addedLive() ? '+' + fmtClock(Math.max(0, S.added.l
 //  ADV.callback frames, the advantage didn't come and play goes back for the free kick. Never for a penalty-box foul,
 //  a foul on the keeper, a straight red, or a man already on a yellow (a sending-off always stops play).
 const ADV = { callback: 90, window: 150, near: 70, margin: 0 };   // (near is scaled with RK() when used: tactics.js loads after this file)
-function advantageCheck(kind, off, vic, fx, fy, straight) {
+function advantageCheck(kind, off, vic, fx, fy, straight, book = true) {
   const r = RS(); if (!r || S.adv || S.phase !== 'live' || S.so || straight || kind === 'interf') return false;
   if ((vic.y - CY) * attackDir(vic.team) < -(GL_BOT - GL_TOP) / 6) return false;   // anywhere but their own defensive third
   const prior = off.pl && r.cards && r.cards[off.pl.id] ? r.cards[off.pl.id].y : 0; if (prior >= 1) return false;
@@ -867,11 +909,11 @@ function advantageCheck(kind, off, vic, fx, fy, straight) {
     for (const p of teamSkaters(off.team)) if (p !== off && p.on !== false) dO = Math.min(dO, d(p));
     if (!mate || dT > RK(ADV.near) || dT + ADV.margin > dO) return false;
   }
-  const card = giveCard(off, kind, false);
+  const card = book ? giveCard(off, kind, false) : null;
   S.adv = { team: vic.team, offTeam: off.team, kind, fx, fy, t: S.t, card, offPl: off.pl };
   for (const rf of refs) rf.arm = 60;
   floaters.push({ x: vic.x, y: vic.y - 60, text: 'ADVANTAGE! PLAY ON', life: 70, color: '#5ee07a' });
-  say([`${FOUL_NAME[kind]}, BUT THE REF PLAYS ADVANTAGE!`, 'PLAY ON! GOOD ADVANTAGE FROM THE REFEREE.', `THE REF WAVES PLAY ON. ${plTagPl(off.pl)} WILL STILL GO IN THE BOOK.`], 3);
+  say([`${FOUL_NAME[kind]}, BUT THE REF PLAYS ADVANTAGE!`, 'PLAY ON! GOOD ADVANTAGE FROM THE REFEREE.', card ? `THE REF WAVES PLAY ON. ${plTagPl(off.pl)} WILL STILL GO IN THE BOOK.` : 'THE REF WAVES PLAY ON.'], 3);
   rsLog(`Advantage played: ${FOUL_NAME[kind]} - ${plTagPl(off.pl)}`);
   addedStop(ADDED.stopW);
   return true;
