@@ -35,6 +35,8 @@ const COSMETICS = {
   emblem_phoenix: { name: 'Phoenix Emblem', kind: 'emblem', emblem: 'phoenix', desc: 'The crest of a team that never stays down.' },
   laststand_mask: { name: 'Last Stand Keeper Shirt', kind: 'gear', desc: 'Black, blood-red and gold. For keepers who never break.' },
   jersey_laststand: { name: 'Last Stand Jersey', kind: 'jersey', style: 'laststand', desc: 'Iron grey with a crimson-and-gold shield chevron.' },
+  boot_sock:      { name: 'Sock Boots', kind: 'gear', hint: 'Win 10 Quick Play games.', desc: 'Knitted-collar boots that run up the ankle.' },
+  boot_street:    { name: 'Street Boots', kind: 'gear', hint: 'Win 3 Daily Challenges.', desc: 'Flat gum-sole boots, straight off the 3v3 tour.' },
   golden_horn:    { name: 'Golden Fanfare', kind: 'presentation', desc: 'A golden trumpet fanfare after your home goals.' },
 };
 const hasCosmetic = id => !!(PROFILE && PROFILE.cos && PROFILE.cos[id]) || (typeof dbgUnlockAll === 'function' && dbgUnlockAll());

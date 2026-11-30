@@ -197,24 +197,66 @@ function drawLegsKit(C, G, LK, legs, sockOver) {
 // the upper sloping 2 down the instep with a lace; the foot (heel counter, 2-pixel side stripe, toe cap and shine);
 // the sole with three studs (they flash when the foot is up). lx = the leg's left edge (LW wide), up = the lift.
 const BOOT_W = LW + 4;
+// (Nov 30) BOOT STYLES (gear part 'bootcut', cosmetic only). Same 7-pixel footprint, different outline, so each reads
+// at full speed: CLASSIC (above); SPEED: cut low (the sock shows), a toe that sticks out past the sole, a diagonal
+// flash in the stripe colour, blade studs; CLASSIC LEATHER: a tongue folding over the laces and up past the ankle, a
+// heel tab in the stripe colour, round white studs; POWER: one pixel taller, a high toe box, a bold panel in the
+// stripe colour, a grey midsole and chunky studs; SOCK BOOT: a knitted collar up the ankle, laceless, a swoosh;
+// STREET: a flat gum sole with no studs, a contrast heel panel. Each has its own kick sound (engine.js sfx.bootKick).
 function drawBoot(lx, up, toe, sk, stripe, G) {
   const y = -up, w = BOOT_W, x0 = toe < 0 ? lx - (w - LW) : lx;                                     // the boot reaches 4 past the leg on the toe side
   const at = k => toe < 0 ? x0 + k : x0 + w - 1 - k;                                              // k pixels back from the toe tip
-  const two = G && G.skates === 'twotone', retro = G && G.skates === 'retro', gold = G && G.skates === 'gold';
-  const upC = two ? '#eef1f6' : sk, loC = sk, hi = darker(sk, -0.3), cap = darker(sk, -0.12), dk = darker(sk, 0.35);
-  ctx.fillStyle = dk; px(lx, y - 3, LW, 1);                                                      // the ankle collar
-  ctx.fillStyle = upC; px(lx, y - 2, LW, 1); px(at(w - LW - 2), y - 2, 1, 1); px(at(w - LW - 1), y - 2, 1, 1);   // the upper, down the instep
-  ctx.fillStyle = retro ? '#eef1f6' : two ? '#c9ced8' : (lum(sk) > 0.6 ? '#3a3d48' : '#eef1f6');
-  px(at(w - LW), y - 2, 1, 1);                                                                    // the laces (one bright cross on the instep)
-  ctx.fillStyle = loC; px(x0, y - 1, w, 1);                                                      // the foot, toe to heel
-  ctx.fillStyle = cap; px(at(1), y - 1, 1, 1);                                                   // the toe cap
-  ctx.fillStyle = hi; px(at(0), y - 1, 1, 1);                                                    // ...and its shine
-  ctx.fillStyle = dk; px(at(w - 1), y - 1, 1, 1);                                                // the heel counter
-  if (stripe || retro) { ctx.fillStyle = retro ? '#eef1f6' : stripe; px(at(4), y - 1, 1, 1); px(at(5), y - 1, 1, 1); }   // the stripes, mid-foot (clear of the laces)
-  ctx.fillStyle = darker(sk, 0.55); px(x0, y, w, 1);                                             // the sole
-  ctx.fillStyle = up ? '#c9ced8' : 'rgba(255,255,255,.35)'; px(at(1), y, 1, 1); px(at(3), y, 1, 1); px(at(5), y, 1, 1);   // studs
-  if (gold && ((S.t >> 4) & 1)) { ctx.fillStyle = '#fff6c0'; px(at(1), y - 1, 1, 1); px(at(w - 2), y - 2 + (LW > 2 ? 0 : 1), 1, 1); }   // gold boots glint
+  const two = G && G.skates === 'twotone', retro = G && G.skates === 'retro', gold = G && G.skates === 'gold', cut = (G && G.bootcut) || 'classic';
+  const upC = two ? '#eef1f6' : sk, loC = sk, hi = darker(sk, -0.3), cap = darker(sk, -0.12), dk = darker(sk, 0.35), sole = darker(sk, 0.55);
+  const acc = retro ? '#eef1f6' : stripe || null, lace = retro ? '#eef1f6' : two ? '#c9ced8' : (lum(sk) > 0.6 ? '#3a3d48' : '#eef1f6');
+  const P = (k, yy, c) => { if (c) { ctx.fillStyle = c; px(at(k), yy, 1, 1); } };
+  const row = (yy, c, from = 0, to = w - 1) => { ctx.fillStyle = c; for (let k = from; k <= to; k++) px(at(k), yy, 1, 1); };
+  const stud = up ? '#c9ced8' : 'rgba(255,255,255,.35)';
+  if (cut === 'speed') {
+    row(y - 2, upC, 3, 6);                                                                          // low cut: no collar, the sock shows
+    row(y - 1, loC); P(1, y - 1, cap); P(0, y - 1, hi); P(6, y - 1, dk);
+    P(4, y - 2, acc || '#ffffff'); P(3, y - 1, acc || '#ffffff');                                   // the flash, on the diagonal
+    row(y, darker(sk, 0.6), 1, 6);                                                                  // the sole stops short: the toe sticks out
+    P(2, y, up ? '#b9c6ff' : 'rgba(185,198,255,.5)'); P(4, y, up ? '#b9c6ff' : 'rgba(185,198,255,.5)');   // blade studs
+  } else if (cut === 'leather') {
+    const tg = darker(sk, -0.18);
+    P(w - LW, y - 4, tg);                                                                           // the tongue, standing up past the ankle
+    row(y - 3, dk, w - LW, w - 1); P(w - LW, y - 3, tg); P(w - LW - 1, y - 3, tg);                  // collar, the tongue folding forward
+    row(y - 2, upC, 2, 6); P(2, y - 2, lace);                                                       // the upper, one lace peeking out
+    row(y - 1, loC); P(1, y - 1, cap); P(0, y - 1, hi); P(6, y - 1, acc || '#eef1f6');               // the heel tab
+    row(y, sole); P(1, y, '#e6e6e6'); P(3, y, '#e6e6e6'); P(5, y, '#e6e6e6');                        // round studs, always bright
+  } else if (cut === 'power') {
+    row(y - 4, dk, w - LW, w - 1);                                                                  // one pixel taller
+    row(y - 3, upC, 1, 6); P(3, y - 3, lace);                                                       // the high toe box
+    row(y - 2, loC); P(0, y - 2, hi); P(1, y - 2, cap); if (acc) { P(2, y - 2, acc); P(3, y - 2, acc); P(4, y - 2, acc); } P(6, y - 2, dk);   // the bold panel
+    row(y - 1, '#a9b0bf');                                                                          // the midsole
+    row(y, '#14161c'); P(0, y, stud); P(3, y, stud); P(6, y, stud);                                 // chunky studs
+  } else if (cut === 'sock') {
+    for (let j = 3; j <= 5; j++) for (let k = w - LW; k < w; k++) P(k, y - j, (j + k) & 1 ? sk : dk);   // the knitted collar, up the ankle
+    row(y - 2, upC, 3, 6);                                                                          // laceless upper
+    row(y - 1, loC); P(1, y - 1, cap); P(0, y - 1, hi); if (acc) { P(2, y - 1, acc); P(3, y - 1, acc); }   // the swoosh
+    row(y, darker(sk, 0.6)); P(1, y, stud); P(3, y, stud); P(5, y, stud);
+  } else if (cut === 'street') {
+    row(y - 3, dk, w - LW, w - 1);
+    row(y - 2, upC, 2, 6); P(3, y - 2, lace); P(5, y - 2, lace);                                    // two laces (trainers)
+    const heel = acc && colorDistOK(acc, sk) ? acc : '#2f7d4a';
+    row(y - 1, loC); P(1, y - 1, cap); P(0, y - 1, hi); P(5, y - 1, heel); P(6, y - 1, heel);       // the contrast heel panel
+    for (let k = 0; k < w; k++) P(k, y, k & 1 ? '#9c7a48' : '#c9a26b');                              // the gum sole, dimpled, no studs
+  } else {                                                                                          // CLASSIC
+    ctx.fillStyle = dk; px(lx, y - 3, LW, 1);                                                      // the ankle collar
+    ctx.fillStyle = upC; px(lx, y - 2, LW, 1); px(at(w - LW - 2), y - 2, 1, 1); px(at(w - LW - 1), y - 2, 1, 1);   // the upper, down the instep
+    ctx.fillStyle = lace; px(at(w - LW), y - 2, 1, 1);                                              // the laces (one bright cross on the instep)
+    ctx.fillStyle = loC; px(x0, y - 1, w, 1);                                                      // the foot, toe to heel
+    ctx.fillStyle = cap; px(at(1), y - 1, 1, 1);                                                   // the toe cap
+    ctx.fillStyle = hi; px(at(0), y - 1, 1, 1);                                                    // ...and its shine
+    ctx.fillStyle = dk; px(at(w - 1), y - 1, 1, 1);                                                // the heel counter
+    if (acc) { ctx.fillStyle = acc; px(at(4), y - 1, 1, 1); px(at(5), y - 1, 1, 1); }              // the stripes, mid-foot (clear of the laces)
+    ctx.fillStyle = sole; px(x0, y, w, 1);                                                         // the sole
+    ctx.fillStyle = stud; px(at(1), y, 1, 1); px(at(3), y, 1, 1); px(at(5), y, 1, 1);              // studs
+  }
+  if (gold && ((S.t >> 4) & 1)) { ctx.fillStyle = '#fff6c0'; px(at(1), y - 1, 1, 1); }             // gold boots glint
 }
+const colorDistOK = (a, b) => typeof colorDist !== 'function' || colorDist(a, b) > 60;
 // how far the shirt comes in at row j (of h): full at the chest, 3 pixels in on each side at the waist (the shorts' width)
 const waistIn = (j, h) => Math.max(0, Math.min(3, Math.round((j - (h - 6)) * 0.75)));
 function drawShortsKit(C, G) {   // SOCCER: 8 wide (the slim waist), x -4..3, over the legs at -4..-2 and 1..3

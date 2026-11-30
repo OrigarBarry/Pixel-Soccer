@@ -11,7 +11,7 @@ const GEAR_OPTS = {
   helmet: { team: 'No headband', teamband: 'Team headband', black: 'Black headband', white: 'White headband', stripe: 'Striped headband', retro: 'Thin Alice band', chrome: 'Silver headband ★', gold: 'Gold headband ★', flame: 'Flame headband ★' },
   visor: { none: 'Nothing extra', wrist: 'Wristbands', tapewrist: 'Taped wrists', snood: 'Snood', under: 'Long undershirt', cap: 'Keeper cap', armband: 'Black armband', gold: 'Gold wristbands ★' },
   gloves: { team: 'No gloves', black: 'Black gloves', white: 'White gloves', brown: 'Brown gloves', twotone: 'Two-tone gloves', neon: 'Neon gloves', gold: 'Gold gloves ★' },
-  skates: { black: 'Black boots', white: 'White boots', red: 'Red boots', blue: 'Blue boots', neon: 'Neon green', pink: 'Hot pink', orange: 'Blaze orange', cyan: 'Ice blue', twotone: 'Black & white', retro: 'Classic leather', gold: 'Gold boots ★' },
+  skates: { black: 'Black boots', white: 'White boots', red: 'Red boots', blue: 'Blue boots', neon: 'Neon green', pink: 'Hot pink', orange: 'Blaze orange', cyan: 'Ice blue', twotone: 'Black & white', retro: 'Retro black', gold: 'Gold boots ★' },
   stick: { white: 'White stripes', black: 'Black stripes', team: 'Team colour', red: 'Red stripes', blue: 'Blue stripes', green: 'Neon stripes', none: 'Plain, no stripes', gold: 'Gold stripes ★' },
   tape: { none: 'No sock tape', white: 'White tape', black: 'Black tape', team: 'Team colour', blue: 'Blue tape', pink: 'Pink tape', red: 'Red tape', green: 'Green tape', candy: 'Candy stripe', gold: 'Gold tape ★' },
   jersey: { standard: 'Standard', tuck: 'Tucked in', loose: 'Untucked & baggy', elbow: 'Long sleeves', rolled: 'Short sleeves', laces: 'Laced collar (retro)', polo: 'Polo collar' },
@@ -21,11 +21,12 @@ const GEAR_OPTS = {
   catcher: { classic: 'Flat palm', pro: 'Roll finger', hweb: 'Negative cut', stripe: 'Finger saves', retro: 'Vintage cotton' },
   blocker: { classic: 'Plain backs', pro: 'Stripe backs', logo: 'Team badge', split: 'Two-tone', retro: 'Vintage' },
   gstick: { classic: 'Classic', pro: 'Pro', carbon: 'Carbon', flag: 'Team colours', retro: 'Vintage' },
+  bootcut: { classic: 'Classic', speed: 'Speed', leather: 'Classic leather', power: 'Power', sock: 'Sock boot ★', street: 'Street ★' },   // (Nov 30) the boot's SHAPE: cosmetic only, each with its own kick sound
   pads: { white: 'White shin pads', team: 'Team shin pads', black: 'Black shin pads', brown: 'Vintage brown', retro: 'Retro tan', stripes: 'Racing stripe', gold: 'Gold shin pads ★' },
 };
-const GEAR_DEFAULT = { helmet: 'team', visor: 'none', gloves: 'team', skates: 'black', stick: 'white', tape: 'none', jersey: 'standard', shorts: 'standard', socks: 'team', mask: 'team', pads: 'white', catcher: 'classic', blocker: 'classic', gstick: 'classic' };
+const GEAR_DEFAULT = { helmet: 'team', visor: 'none', gloves: 'team', skates: 'black', bootcut: 'classic', stick: 'white', tape: 'none', jersey: 'standard', shorts: 'standard', socks: 'team', mask: 'team', pads: 'white', catcher: 'classic', blocker: 'classic', gstick: 'classic' };
 // option -> account unlock (part-specific first)
-const GEAR_LOCK = { chrome: 'chrome_gear', gold: 'gold_gear', star: 'star_mask', 'visor:gold': 'gold_visor', 'skates:gold': 'gold_stick', 'helmet:flame': 'flame_helmet', 'mask:galaxy': 'galaxy_mask', 'mask:laststand': 'laststand_mask' };   // SOCCER: the Golden Boot award unlocks gold boots
+const GEAR_LOCK = { chrome: 'chrome_gear', gold: 'gold_gear', star: 'star_mask', 'visor:gold': 'gold_visor', 'skates:gold': 'gold_stick', 'helmet:flame': 'flame_helmet', 'mask:galaxy': 'galaxy_mask', 'mask:laststand': 'laststand_mask', 'bootcut:sock': 'boot_sock', 'bootcut:street': 'boot_street' };   // SOCCER: the Golden Boot award unlocks gold boots
 const gearLockId = (part, v) => GEAR_LOCK[part + ':' + v] || GEAR_LOCK[v] || null;
 // how to unlock a cosmetic, for the locked silhouettes
 function unlockHint(cos) {
@@ -35,28 +36,33 @@ function unlockHint(cos) {
   return a ? `LOCKED · ${what}. Unlock it with the achievement "${a.name}": ${a.desc}` : hint ? `LOCKED · ${what}. ${hint}` : `LOCKED · ${what}.`;
 }
 // a skater's personal equipment (helmet, gloves, socks and jersey fit are the team uniform: TEAM LOOK > UNIFORMS)
-const GEAR_PARTS_S = ['skates', 'stick', 'pads', 'tape', 'visor'];
-const GEAR_NAMES = { skates: 'Boots', stick: 'Boot stripes', pads: 'Shin pads', tape: 'Sock tape', visor: 'Extras', mask: 'Keeper shirt', gloves: 'Glove colour', blocker: 'Glove backs', catcher: 'Glove cut', helmet: 'Headband', jersey: 'Shirt', shorts: 'Shorts', socks: 'Socks' };
+const GEAR_PARTS_S = ['bootcut', 'skates', 'stick', 'pads', 'tape', 'visor'];
+const GEAR_NAMES = { bootcut: 'Boot style', skates: 'Boots', stick: 'Boot stripes', pads: 'Shin pads', tape: 'Sock tape', visor: 'Extras', mask: 'Keeper shirt', gloves: 'Glove colour', blocker: 'Glove backs', catcher: 'Glove cut', helmet: 'Headband', jersey: 'Shirt', shorts: 'Shorts', socks: 'Socks' };
 const GEAR_NAMES_G = GEAR_NAMES;
-const GEAR_PARTS_G = ['mask', 'gloves', 'blocker', 'visor', 'skates', 'stick', 'pads', 'tape'];
+const GEAR_PARTS_G = ['mask', 'gloves', 'blocker', 'visor', 'bootcut', 'skates', 'stick', 'pads', 'tape'];
 const LOOK_PARTS = { skin: 6, hair: 6, style: 8, beard: 5 };   // SOCCER: hairstyles 5-7 (mohawk, man bun, shaved) added
 const LOOK_NAMES = { skin: 'Skin tone', hair: 'Hair colour', style: 'Hairstyle', beard: 'Facial hair' };
 const gearLocked = (v, part) => { const id = gearLockId(part, v); return !!id && !(typeof hasCosmetic === 'function' && hasCosmetic(id)); };
 // goalies on other teams who never picked a mask wear one of their own (masks.js aiMaskFor: seeded, so it stays his)
 // SOCCER: every player picks his own boots: seeded by the player, so he keeps them season to season (anything set by hand wins)
 const AI_BOOTS = ['black', 'black', 'black', 'white', 'white', 'neon', 'orange', 'pink', 'cyan', 'red', 'blue', 'twotone', 'retro'];
+const AI_CUTS = ['classic', 'classic', 'classic', 'classic', 'speed', 'speed', 'speed', 'power', 'power', 'leather', 'sock', 'street'];
+const BOOT_CUT_COLS = { speed: ['orange', 'neon', 'pink', 'cyan', 'white'], power: ['blue', 'black', 'red'], leather: ['retro', 'black'], sock: ['pink', 'black', 'cyan', 'blue'], street: ['white', 'white', 'twotone'] };
 const AI_STRIPES = ['white', 'white', 'black', 'team', 'none', 'green'];
 const AI_TAPE = ['none', 'none', 'none', 'white', 'white', 'black', 'team'];
 const AI_EXTRA = ['none', 'none', 'none', 'none', 'none', 'none', 'wrist', 'tapewrist', 'snood'];
 function aiKitFor(pl) {
   let hh = 2166136261; for (const ch of 'kit|' + String(pl.id) + (pl.last || '')) hh = Math.imul(hh ^ ch.charCodeAt(0), 16777619) >>> 0;
   const pick = (arr, sh) => arr[(((hh >>> sh) ^ (hh >>> (sh + 11))) >>> 0) % arr.length];
-  return { skates: pick(AI_BOOTS, 0), stick: pick(AI_STRIPES, 5), tape: pick(AI_TAPE, 9), visor: pl.pos === 'G' ? 'none' : pick(AI_EXTRA, 13) };
+  const cut = pick(AI_CUTS, 17), cols = BOOT_CUT_COLS[cut];   // (Nov 30) a boot style, usually in colours that suit it
+  const sk = cols && (((hh >>> 3) % 3) !== 0) ? pick(cols, 21) : pick(AI_BOOTS, 0);
+  return { bootcut: cut, skates: sk, stick: cut === 'leather' ? 'white' : pick(AI_STRIPES, 5), tape: pick(AI_TAPE, 9), visor: pl.pos === 'G' ? 'none' : pick(AI_EXTRA, 13) };
 }
 const gearOf = pl => {
   const g = Object.assign({}, GEAR_DEFAULT, (pl && pl.gear) || {});
   for (const k of Object.keys(GEAR_DEFAULT)) if (GEAR_OPTS[k] && !(g[k] in GEAR_OPTS[k])) g[k] = GEAR_DEFAULT[k];   // an old (hockey) value: the football default
   if (pl && pl.id) { const own = pl.gear || {}, ai = aiKitFor(pl); for (const k in ai) if (!(k in own) || !(own[k] in GEAR_OPTS[k])) g[k] = ai[k]; }   // his own boots, stripes, tape and extras unless picked
+  if (g.bootcut && !(pl && pl.gear && pl.gear.bootcut) && pl && typeof UI !== 'undefined' && UI && UI.save && pl.teamId === UI.save.userTeamId && gearLocked(g.bootcut, 'bootcut')) g.bootcut = 'classic';   // your players don't get a locked style free
   if (pl && pl.pos === 'G' && pl.id && !(pl.gear && pl.gear.mask) && typeof aiMaskFor === 'function' && !(typeof UI !== 'undefined' && UI && UI.save && pl.teamId === UI.save.userTeamId)) g.mask = aiMaskFor(pl);
   return g;
 };
@@ -154,9 +160,9 @@ function gearOptionCanvas(pl, team, part, v, locked) {
   const cv = h('canvas', { width: 54, height: 96, class: 'px', style: { width: '54px', height: '96px', display: 'block', margin: '0 auto 3px' } });
   let C = teamPalette(teamIdentity(team), false); const pr = Object.assign({}, pl, { gear: Object.assign(gearOf(pl), { [part]: v }) });
   // SOCCER: small kit is shown close up: the legs for boots, stripes, shin pads (socks rolled down so they show) and sock tape; the upper body for extras
-  const legs = ['skates', 'stick', 'pads', 'tape'].includes(part), top = part === 'visor';
+  const legs = ['bootcut', 'skates', 'stick', 'pads', 'tape'].includes(part), top = part === 'visor';
   if (part === 'pads') { C = Object.assign({}, C, { uni: Object.assign({}, C.uni, { socks: 'rolled' }) }); pr.gear.socks = 'rolled'; }
-  drawFigureOn(cv, C, [fakeSkater({ pl: pr, num: pl.num, g: pl.pos === 'G', fy: 1, px: 27, py: legs ? 92 : top ? 150 : 88, hand: pl.hand || 'L' })], legs ? 6 : top ? 4.5 : 3);
+  drawFigureOn(cv, C, [fakeSkater({ pl: pr, num: pl.num, g: pl.pos === 'G', fy: 1, px: 27, py: legs ? 90 : top ? 150 : 88, hand: pl.hand || 'L' })], legs ? 4 : top ? 4.5 : 3);   // (Nov 30: legs 6 -> 4, so the wider boots fit the frame)
   if (locked) silhouette(cv);
   return cv;
 }

@@ -106,7 +106,9 @@ function dailyRecord(won, quit) {
   return won ? 'DAILY WIN · STREAK ' + D.streak + ' (BEST ' + D.best + ') · ' + D.wins + ' DAILY WIN' + (D.wins === 1 ? '' : 'S') : (quit ? 'Today\'s try is spent.' : 'Today\'s try is spent. Come back tomorrow: the streak starts again.');
 }
 QP_UNLOCKS.push({ cos: 'jersey_sunset', text: 'Win 7 Daily Challenges', ok: () => (dailyData().wins || 0) >= 7 });
+QP_UNLOCKS.push({ cos: 'boot_street', text: 'Win 3 Daily Challenges', ok: () => (dailyData().wins || 0) >= 3 });   // (Nov 30) street boots
 if (typeof HK_PROG !== 'undefined') HK_PROG.jersey_sunset = () => ({ have: Math.min(7, dailyData().wins || 0), need: 7, play: 'daily', unit: 'daily wins' });
+if (typeof HK_PROG !== 'undefined') HK_PROG.boot_street = () => ({ have: Math.min(3, dailyData().wins || 0), need: 3, play: 'daily', unit: 'daily wins' });
 { const _pl = hkPlayLabel; hkPlayLabel = function (play) { return play === 'daily' ? "Today's Daily Challenge" : _pl.apply(this, arguments); }; }
 { const _pg = hkPlayGo; hkPlayGo = function (play) { return play === 'daily' ? go(scrDaily) : _pg.apply(this, arguments); }; }
 function scrDaily() {

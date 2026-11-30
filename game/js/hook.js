@@ -53,6 +53,7 @@ const HK_PROG = {
   emblem_phoenix:  () => ({ have: qpHas('tour8') || qpHas('tour16') ? 1 : 0, need: 1, play: 'tour' }),
   jersey_galaxy:   () => ({ have: qpHas('tour16b7') ? 1 : 0, need: 1, play: 'tour' }),
   emblem_laurel:   () => ({ have: Math.min(25, qpProg().n.wins || 0), need: 25, play: 'game', unit: 'wins' }),
+  boot_sock:       () => ({ have: Math.min(10, qpProg().n.wins || 0), need: 10, play: 'game', unit: 'wins' }),   // (Nov 30) sock boots
   mask_target:     () => ({ have: Math.min(10, qpProg().n.wins || 0), need: 10, play: 'game', unit: 'wins' }),
 };
 function hkPlayLabel(play) {

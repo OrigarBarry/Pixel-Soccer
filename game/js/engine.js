@@ -352,6 +352,12 @@ function rimIntent(p, dx, dy) {
 // KEEPER BOX (Nov 30, the 3v3 tour pitch): only the keeper plays in his box. Outfield players of both sides are held
 // at its edge (the ball can go in; the keeper deals with it). If the keeper has gone up for a corner the box is open,
 // so a ball can never be left stranded in it.
+// (Nov 30) a player's boot style (gear 'bootcut'), looked up once per player per match
+function bootCutOf(p) {
+  if (!p || p.g) return 'classic';
+  if (p._cutFor !== p.pl) { p._cutFor = p.pl; p._cut = p.pl && typeof gearOf === 'function' ? (gearOf(p.pl).bootcut || 'classic') : 'classic'; }
+  return p._cut;
+}
 function keeperBoxHome(gy) {
   for (const t of [0, 1]) if (ownGoalY(t) === gy) { const g = goalies[t]; return !!(g && g.on !== false && !g.kUp && !(g.ghost)); }
   return false;
@@ -491,6 +497,14 @@ const jit = (v, k = 0.06) => v * (1 - k + Math.random() * 2 * k);      // a litt
 const sfx = {
   stick() { const F = SND.foley; noise(0.035, 0.07 * F, jit(1900), 'bandpass', 3); tone(jit(950), 0.025, 'triangle', 0.03 * F, -300); },          // wood on rubber
   dribble() { noise(0.025, 0.03 * SND.foley * 2, jit(2300, 0.1), 'bandpass', 4); },
+  // (Nov 30) BOOT STYLES: each style layers its own character on the kick (cosmetic only). p = 0..1 power
+  bootKick(cut, p = 0.5) { const F = SND.foley;
+    if (cut === 'speed') { noise(0.02, (0.05 + p * 0.05) * F, jit(4600), 'bandpass', 4); tone(jit(1500), 0.02, 'triangle', 0.025 * F, -500); }            // a crisp, light tick
+    else if (cut === 'leather') { tone(jit(125), 0.1, 'triangle', (0.04 + p * 0.04) * F, -25); noise(0.06, (0.04 + p * 0.03) * F, 520, 'lowpass', 1); }   // a woody thud
+    else if (cut === 'power') { tone(jit(62), 0.18, 'sine', (0.06 + p * 0.07) * F, -22); noise(0.09, (0.06 + p * 0.07) * F, 240, 'lowpass', 1); }      // a heavy THUMP
+    else if (cut === 'sock') { noise(0.06, (0.03 + p * 0.03) * F, 1100, 'lowpass', 0.8); tone(jit(240), 0.04, 'sine', 0.02 * F, -60); }                // soft, clean, modern
+    else if (cut === 'street') { tone(jit(330), 0.05, 'square', (0.012 + p * 0.012) * F, -180); noise(0.04, (0.04 + p * 0.03) * F, jit(1300), 'bandpass', 3); }   // a rubbery slap
+  },
   shot(p) { noise(0.05, 0.12 + p * 0.1, jit(1600), 'bandpass', 2); noise(0.14, 0.06 + p * 0.08, 900, 'highpass'); tone(jit(160 + p * 90), 0.07, 'triangle', 0.06 * 1.6, -70);
     noise(0.03, 0.05 + p * 0.06, 400, 'lowpass', 1); },                                                        // + the blade slapping the ice
   pass() { const F = SND.foley; noise(0.04, 0.08 * F, jit(1800), 'bandpass', 2.5); noise(0.08, 0.025 * F, 3000, 'highpass'); },
@@ -592,7 +606,7 @@ function drawComm() {
 //  GAME FLOW
 // ====================================================================
 function resetPlayerState(p) {
-  Object.assign(p, { windUp:null, dkPrep:null, hop:0, kickFT:0, dkOff:0, dkTarget:0, side:1, dkMove:null, dkHead:null, dkCd:0, dkSpam:0, dkAi:0, dkVuln:0, dkFake:0, sprint:false, gCharge:null, gpT:0, covering:0, roam:false, fetch:null, fetched:false, bite:null, gAim:null,
+  Object.assign(p, { _cutFor:undefined, windUp:null, dkPrep:null, hop:0, kickFT:0, dkOff:0, dkTarget:0, side:1, dkMove:null, dkHead:null, dkCd:0, dkSpam:0, dkAi:0, dkVuln:0, dkFake:0, sprint:false, gCharge:null, gpT:0, covering:0, roam:false, fetch:null, fetched:false, bite:null, gAim:null,
     recvT:-99, gLunge:0, down:0, stunType:null, rebT:-99, vx:0, vy:0, inx:0, iny:0, stun:0, slow:0, cd:0, lunge:0, poke:0, block:0, hold:0, charge:-1,
     fx:0, fy:attackDir(p.team), checkTarget:null, aim:null, foSwipe:0 });
 }
@@ -804,7 +818,9 @@ function scoreGoal(team) {
   { // goal call
     const ls = S.lastShot && S.t - S.lastShot.t < 240 ? S.lastShot : null, T = TEAM[team], n = puck.lastTouch && puck.lastTouch.team === team ? puck.lastTouch.num : '';
     let lines;
-    if (ls && ls.pen) lines = [`#${n} BURIES THE PENALTY KICK!`, 'HE SHOOTS... HE SCORES ON THE PENALTY KICK!'];
+    { const sc = puck.lastTouch && puck.lastTouch.team === team ? puck.lastTouch : null;   // (Nov 30) the street-boot crowd pleaser
+      if (sc && !(ls && ls.pen) && bootCutOf(sc) === 'street' && Math.random() < 0.3) lines = ['STREET BALLER! THAT ONE CAME STRAIGHT OFF THE CONCRETE!', `#${n} BRINGS THE PLAYGROUND TO THE PITCH!`, 'FLAT SOLES, SILKY FINISH. STREET FOOTBALL!']; }
+    if (lines) {} else if (ls && ls.pen) lines = [`#${n} BURIES THE PENALTY KICK!`, 'HE SHOOTS... HE SCORES ON THE PENALTY KICK!'];
     else if (ls && ls.tip) lines = ['DEFLECTED IN! WHAT A TOUCH IN FRONT!', `#${n} GETS A PIECE OF IT... AND IT'S IN!`, 'A DEFLECTION AND THE KEEPER IS HANDCUFFED!'];
     else if (ls && ls.oneT) lines = puck.otLat > 0.5 ? ['ACROSS THE SIX-YARD BOX AND HIT FIRST TIME HOME!', 'THE KEEPER COULDN\'T GET ACROSS IN TIME!', `#${n} HAMMERS THE FIRST-TIME SHOT HOME!`] : ['FIRST-TIME SHOT! THE KEEPER NEVER SAW IT!', `#${n} HAMMERS THE FIRST-TIME SHOT HOME!`];
     else if (ls && ls.reb) lines = ['HE BANGS HOME THE REBOUND!', 'SECOND CHANCE... AND IT GOES IN!'];
@@ -1703,7 +1719,7 @@ function shoot(p, power) {
   if (Math.hypot(gy - p.y, CX - p.x) < 170) excite(0.3 + power * 0.25);
   puck.shotTeam = p.team; puck.passTarget = null; puck.iceTeam = fromOwnHalf ? p.team : null;
   p.charge = -1;
-  sfx.shot(power);
+  sfx.shot(power); sfx.bootKick(bootCutOf(p), power);
   for (let i = 0; i < 5 + power * 8; i++) particles.push({ x: puck.x, y: puck.y, vx: rand(-1, 1) - Math.cos(ang), vy: rand(-1, 1) - Math.sin(ang), life: rand(10, 22), color: '#ffffff' });
 }
 // ONSIDE helpers: how far past the blue line he attacks (negative = still outside the zone)
@@ -1794,7 +1810,7 @@ function pass(p, power = 0, aim = null) {
     }
   }
   p.charge = -1; p.passCd = 40;
-  sfx.pass();
+  sfx.pass(); sfx.bootKick(bootCutOf(p), 0.35);
 }
 function nearestOpp(p) {
   let tgt = null, td = 1e9;
@@ -3180,6 +3196,7 @@ function movePlayer(p) {
     markSpray(p.x, p.y);
     if ((p.stopT || 0) < S.t - 25 && p.y > camY - 10 && p.y < camY + viewH() + 10) { p.stopT = S.t; sfx.stop(); }
   }
+  if (p.sprint && sp > 1.5 && !p.g && Math.random() < 0.3 && bootCutOf(p) === 'speed') particles.push({ x: p.x - p.vx * 2 + rand(-2, 2), y: p.y - p.vy * 2, vx: -p.vx * 0.35 + rand(-0.3, 0.3), vy: -p.vy * 0.35 - 0.3, life: rand(8, 14), color: Math.random() < 0.5 ? '#6fcf5a' : '#8a6a3a' });   // (Nov 30) speed boots kick up turf
   if (p.sprint && sp > 1.5 && Math.random() < 0.35) particles.push({ x: p.x - p.vx * 3 + rand(-2, 2), y: p.y - p.vy * 3, vx: -p.vx * 0.2, vy: -p.vy * 0.2, life: rand(6, 12), color: '#dbe9ff' });
   p.lastVx = p.vx; p.lastVy = p.vy;
   if ((p !== ctrl || S.autoAI) && !p.g && p.charge < 0 && p.lunge <= 0 && !(p.dkMove && p.dkMove.t < p.dkMove.dur)) {
@@ -3814,7 +3831,7 @@ function loftBall(p, tx, ty, hang, target) {
   releasePuck(p, (tx - puck.x) / d * v, (ty - puck.y) / d * v, 14);
   puck.h = 0.5; puck.vh = AIR.grav * T / 2; puck.loftT = S.t; puck.lastTouch = p;
   puck.passTarget = target || null; puck.passFrom = p; puck.passT = S.t; puck.passD = d;
-  p.charge = -1; sfx.pass();
+  p.charge = -1; sfx.pass(); sfx.bootKick(bootCutOf(p), 0.35);
 }
 // a cross / lofted pass to a teammate: dropping onto his head (it lands a step past him)
 function crossTo(p, m) {
