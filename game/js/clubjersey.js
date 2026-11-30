@@ -130,7 +130,7 @@ function clubJerseyDlg(team, save, onDone) {
       const redrawOnly = () => { c.fillStyle = '#5e3b1f'; c.fillRect(0, 0, cv.width, cv.height); c.fillStyle = '#4e301a'; for (let xx = 0; xx < cv.width; xx += 12) c.fillRect(xx, 0, 1, cv.height); drawClubJersey(c, 8, 9, team, o, save); };
       box.appendChild(h('h2', null, '🎨 THE CLUB JERSEY'));
       box.appendChild(h('div', { class: 'row', style: { gap: '16px', alignItems: 'flex-start', flexWrap: 'nowrap', margin: 0 } },
-        h('div', { style: { flex: 'none' } }, cv, h('div', { class: 'muted', style: { fontSize: 'calc(6.5px * var(--ts, 1.2))', marginTop: '6px', textAlign: 'center', maxWidth: '245px' } }, 'An exact replica of your ' + kitName(o.kit).toLowerCase() + ' kit. Change the kit itself in TEAM LOOK > UNIFORMS.')),
+        h('div', { style: { flex: 'none' } }, cv, h('div', { class: 'muted', style: { fontSize: 'calc(6.5px * var(--ts, 1.2))', marginTop: '6px', textAlign: 'center', maxWidth: '245px' } }, 'An exact replica of your ' + kitName(o.kit).toLowerCase() + ' kit. Change the kit itself in CUSTOMIZE > KITS.')),
         h('div', { style: { flex: 1, minWidth: 0 } }, rows)));
       box.appendChild(h('div', { class: 'row', style: { marginTop: '8px' } },
         h('button', { class: 'primary', onclick: () => { team.clubJersey = Object.assign({}, o); Store.autosave(save); close(); toast('The club jersey is back on the wall.'); onDone && onDone(); } }, 'HANG IT'),

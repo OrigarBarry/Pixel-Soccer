@@ -10,7 +10,7 @@ The nightly run takes the top unticked item under "Next up". Barry and his chats
   - [x] **Highlights kept until you delete them:** *(done 24 Nov, version 1795571007-98ff)* with DELETE and SELECT in League History > Highlights (legacy.js, present.js, league.js).
   - [x] **"While you were away" card:** *(done 24 Nov, version 1795571054-dfe0)* everything that happened since you last looked, biggest moments first (ui2.js).
   - [x] **Jersey backs:** *(done 30 Nov, version 1796076084-a94e)* a player's shirt back with his name and number on cards, captions and the scoreboard; each kit picks its number style (plain, shadow, outline) and colour (clubjersey.js, sprites.js, art.js, scenery.js, broadcast.js, present.js).
-  - [ ] **The Look Studio:** *(the football gear part is DONE 24 Nov, version 1795579059-7bca: no sticks, skates, helmets or masks anywhere; see Done. Still open: hockey's single "Look Studio" screen that puts identity, colours, kits, gear and saved looks with share codes in one place)*
+  - [x] **The Look Studio:** *(done 30 Nov, version 1796077705-eef0)* one screen for identity, colours, kits, player gear, stadium and saved looks with share codes (studio.js); also used by My Club.
   - [ ] **Broadcast desk:** hockey's PUCK TALK show has grown a lot (much more banter and audio). Check what soccer's desk shows today and port what fits, rewritten for soccer (desk.js, deskaudio.js, deskbanter.js, a big job).
   - Skipped (hockey only): fight changes (players fired up / rattled after a fight).
 

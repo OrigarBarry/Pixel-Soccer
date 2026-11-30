@@ -947,8 +947,8 @@ function scrHub() {
     { label: 'MY TEAM', el: () => h('div', { class: 'tiles t3' },
       tile('ROSTER', 'Lines, keepers, swaps', () => go(scrRoster)),
       tile('PLAYER STATS', lead && lead.pts ? `${Pl(lead.id).last} ${lead.pts} PTS` : 'Leaders', () => go(scrStats)),
-      tile('TEAM LOOK', 'Colors, jersey, logo', custom),
-      tile('GEAR', 'Boots, keeper shirts, extras', () => go(() => scrGear())),
+      tile('CUSTOMIZE', 'Name, badge, kits, saved looks', () => go(() => scrCustomize('identity'))),   // (Nov 30) the Look Studio (studio.js)
+      tile('GEAR', 'Boots, keeper shirts, extras', () => go(() => scrCustomize('gear'))),
       tile('LEGACY', `${myTro ? myTro + ' troph' + (myTro > 1 ? 'ies' : 'y') : 'No trophies yet'} · ${Object.values(save.ach || {}).filter(a => a.done).length}/${ACHIEVEMENTS.length}`, () => { UI.legBack = scrHub; go(scrRooms); }),
       tile('ARENA', 'Logo, ads, lights', () => go(scrArena))) },
     { label: 'FRONT OFFICE' + ((save.tradeOffers || []).length ? ' •' : ''), el: () => h('div', { class: 'tiles' },
@@ -1254,7 +1254,7 @@ function scrPregame(gid, simmed, exh) {
   const tacBox = h('div'); const drawTac = () => { tacBox.innerHTML = ''; tacBox.appendChild(tacticsPanel(validTac(T(user).tac), tc => { T(user).tac = tc; if (g && save.autoLines) { const o = autoArrange(save, T(user)); UI.autoLines = { gid, notes: o.notes }; toast('Lines re-arranged for the new tactics.'); } Store.autosave(save); drawTac(); }, { compact: true, showOnEasy: true, showDesc: false, diagrams: false })); }; drawTac();
   return h('div', { class: 'screen pregameS' }, header(g ? g.label.toUpperCase() : 'EXHIBITION', () => go(g ? scrHub : scrExhibition), 'BACK',
       introBtn, g ? (() => { const keys = kitKeys(T(user)), cur = UI.kitPick && UI.kitPick.gid === gid ? UI.kitPick.key : (userHome ? 'home' : 'away');
-        return h('select', { class: 'kitsel hdrkit', title: 'Which uniform your team wears tonight (design them in TEAM LOOK > UNIFORMS)', onchange: e => { UI.kitPick = { gid, key: e.target.value }; } },
+        return h('select', { class: 'kitsel hdrkit', title: 'Which uniform your team wears tonight (design them in CUSTOMIZE > KITS)', onchange: e => { UI.kitPick = { gid, key: e.target.value }; } },
           keys.map(k => h('option', { value: k, selected: k === cur }, '👕 ' + kitByKey(T(user), k).name.toUpperCase()))); })() : null, g ? h('button', { onclick: simIt }, 'SIMULATE') : null, h('button', { class: 'primary', onclick: play }, 'PLAY ▶')),
     stg && stg.key !== 'reg' ? h('div', { style: { marginBottom: '6px' } }, tourneyBannerCanvas({ key: stg.key, tier: stg.tier, title: th.short, round: stg.round.toUpperCase(), sub: 'SEASON ' + seasonLabel(save.season.year), teams: [A0, H0] }, 760, stg.tier >= 2 ? 130 : 92)) : null,
     h('div', { class: 'panel pgmatch', style: { textAlign: 'center' } },

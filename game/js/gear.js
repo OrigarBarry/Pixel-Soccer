@@ -110,7 +110,7 @@ function scrGear(pid) {
     const left = h('div', { class: 'panel gearleft' },
       h('div', { class: 'row', style: { gap: '6px', flexWrap: 'nowrap' } }, h('button', { class: 'small', onclick: () => step(-1), title: 'Previous player' }, '◀'), pick, h('button', { class: 'small', onclick: () => step(1), title: 'Next player' }, '▶')),
       h('div', { style: { margin: '10px 0 6px' } }, cv),
-      p.pos !== 'G' ? h('div', { class: 'muted', style: { fontSize: '7px', textAlign: 'center' } }, 'Headband, gloves, shirt, shorts and socks: the team kit (TEAM LOOK > UNIFORMS).') : null,
+      p.pos !== 'G' ? h('div', { class: 'muted', style: { fontSize: '7px', textAlign: 'center' } }, 'Headband, gloves, shirt, shorts and socks: the team kit (CUSTOMIZE > KITS).') : null,
       h('div', { class: 'muted gearnote', style: { fontSize: '7px', lineHeight: 1.5 } }, 'Cosmetic only. Hover a dark silhouette to see how to unlock it.'),
       h('div', { class: 'grouplab' }, 'PRESETS'),
       h('div', { class: 'row', style: { gap: '6px', flexWrap: 'nowrap' } }, presetSel,
@@ -766,7 +766,7 @@ function bootReveal(cos) {
     h('h2', { style: { margin: '6px 0 2px' } }, COSMETICS[cos].name.toUpperCase()),
     cv,
     h('div', { class: 'muted', style: { fontSize: '9px', lineHeight: 1.6 } }, COSMETICS[cos].desc),
-    h('div', { style: { fontSize: '9px', margin: '8px 0 10px', lineHeight: 1.6 } }, 'Put them on in a season: MY TEAM > GEAR > BOOT STYLE. Any boot colour works with them.'),
+    h('div', { style: { fontSize: '9px', margin: '8px 0 10px', lineHeight: 1.6 } }, 'Put them on in a season: MY TEAM > GEAR > BOOT STYLE (or MY CLUB > LOOK & GEAR). Any boot colour works with them.'),
     h('div', { class: 'row', style: { justifyContent: 'center', gap: '8px' } },
       h('button', { class: 'small', onclick: () => bootTryOn(show.cut, 1) }, 'HEAR THEM'),
       h('button', { class: 'primary', onclick: () => close() }, 'NICE!')));

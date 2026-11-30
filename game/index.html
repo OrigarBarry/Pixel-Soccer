@@ -1159,6 +1159,24 @@ button.logoopt canvas{display:block}
   #jumbo.inter .jb-live { display:none; }
   /* (Nov 24) bottom-right corner: in the middle it covered the LAST GOAL ticker */
   #specBadge { left:auto; right:10px; transform:none; }
+  /* studio.js (Nov 30, from hockey): the Look Studio */
+  .studiogrid { display:grid; grid-template-columns:minmax(0,1.6fr) minmax(300px,1fr); gap:10px; }
+  .studioL, .studioR { margin:0; } .studiotabs { margin-bottom:6px; flex-wrap:nowrap !important; gap:3px; } #app .studiotabs button { padding:5px 5px !important; font-size:calc(7px * var(--ts, 1.2)) !important; white-space:nowrap; flex:1 1 auto; }
+  #app .studiobody .tabs button { font-size:calc(6px * var(--ts, 1.2)) !important; padding:3px 6px !important; } #app .studiobody .tabs { gap:3px; margin-bottom:4px; flex-wrap:wrap; } .studiotabs button.sel { color:var(--gold); }
+  .studioR .kitthumb { padding:2px 3px; } .studioR .kitthumb.sel { outline:2px solid var(--gold); }
+  .stpre { display:flex; flex-direction:column; align-items:center; } .stpre .gearopt { min-width:58px; } .stpre.sel .gearopt { outline:2px solid var(--gold); }
+  .stlook { padding:6px 8px !important; margin:0; }
+  .studioS .idpage { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); gap:10px; }
+  .studioS .idname { display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) 56px; gap:6px; } .studioS .idname input { width:100%; box-sizing:border-box; }
+  .studioS .idcyc { display:flex; align-items:center; gap:4px; margin:3px 0; font-size:calc(6.5px * var(--ts, 1.2)); } .studioS .idcyc > .gold { flex:0 0 42%; }
+  .studioS .idcyc .idval { flex:1; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .studioS .idcyc .idlock { font-size:.85em; }
+  .studioS .idemb { display:grid; grid-template-columns:repeat(auto-fill, minmax(34px, 1fr)); gap:4px; justify-items:center; }
+  .studioS .gearstrip { display:flex; align-items:stretch; gap:4px; margin:0 0 6px; } .studioS .gearparts { flex:1; display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:3px; }
+  .studioS .gearsum { padding:3px 4px !important; min-height:0 !important; text-align:left; font-size:calc(5.5px * var(--ts, 1.2)) !important; overflow:hidden; } .studioS .gearsum.sel { border-color:var(--gold); }
+  .studioS .gearsum .gsv { color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px; } .studioS .gearsum.sel .gsv { color:var(--gold); }
+  .custArena .custtabs { margin:0 0 6px; }
+  .studioS .studiotabs { flex-wrap:nowrap; gap:3px; } .studioS .studiotabs button { flex:1 1 auto; min-width:0; padding:4px 3px; font-size:calc(5.4px * var(--ts, 1.2)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #app.staged .studioS .studioR canvas.stbig { max-height:none; }
   </style>
 </head>
 <body>
@@ -1268,6 +1286,7 @@ if (!BUILD.store) document.write('<script src="js/debug.js"><\/script><script sr
 <script src="js/daily.js"></script>
 <script src="js/pad.js"></script>
 <script src="js/duel.js"></script>
+<script src="js/studio.js"></script>
 </body>
 </html>
 

@@ -2,6 +2,14 @@
 
 The two reports below were written before this repository existed and were first kept in the Claude project (claude/pixel-soccer-nightly.md). From 25 Nov 2026 the nightly run writes here.
 
+## 30 Nov 2026, late afternoon (Pixel Soccer project chat, not a nightly run)
+
+**Short version:** your team's whole look is now in one place, the **Look Studio**, like in Pixel Hockey. On the season hub, **CUSTOMIZE** opens it (GEAR opens it on the Player Gear tab). Tabs: IDENTITY (name, crest, badge), COLOURS, KITS (each kit's colours, shirt back and details, plus a pattern picker shown on a player), PLAYER GEAR (each player, with presets shown on him), STADIUM and SAVED LOOKS (keep whole looks on your account, share them as a code). The preview shows the team, the shirt back, or your kit ON THE PITCH next to any opponent, with a warning when the two are hard to tell apart. Nothing changes until SAVE. My Club uses the same studio, so club players can each have their own boots and look, and the club wears full home / away / alternate kits.
+- Pictures: [identity](nightly/2026-11-30/look-studio-identity.png), [kits](nightly/2026-11-30/look-studio-kits.png), [player gear](nightly/2026-11-30/look-studio-gear.png), [on the pitch](nightly/2026-11-30/look-studio-pitch.png).
+- Tested: every tab and gear part for an outfield player and a keeper, the keeper shirt shop, saving, share codes, the new-franchise path, My Club, part of a club match: zero page errors.
+- Page versions: built on the other chat's **1796077631-eb90** (first touch, terrace chants), published **1796077705-eef0**. To roll back just this, republish 1796077631-eb90.
+- For the developer chat: notes/conversion-notes.md, Round 18.
+
 ## 30 Nov 2026, afternoon (Pixel Soccer project chat, not a nightly run)
 
 **Short version:** a big polish round, all published and tested (zero errors). The pitch is now the 3v3 tour size (40 x 30 yards) with one keeper box per goal. Tackling has arcade rules and a new REFEREE setting (Lenient / Normal / Strict). Players run with real footwork (planted feet, touches in stride, plant-and-swing kicks) and show foot "tells" before jukes and slide tackles, side-on when running across. Boots are wider, with six boot styles that each have their own kick sound (Sock boots unlock at 15 Quick Play wins, Street boots at 3 Daily Challenge wins, each with a "new boots" reveal). Shirts have names and numbers on the back with number styles per kit. Keepers now come out and catch crosses, shouting "KEEPER'S!" (a real shouted voice), and the crowd goes OOOH when they pluck one. The terraces chant OLE! on passing moves and do the thunder clap for home corners. Players can take a first touch into space.
