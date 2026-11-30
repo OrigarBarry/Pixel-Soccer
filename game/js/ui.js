@@ -308,6 +308,7 @@ function scrHowTo() {
     { label: 'SHOTS', el: h('div', { class: 'panel htgrid' }, h('div', null,
       sec('WHAT MAKES A GOAL', 'Not where you shoot from but how: a keeper who is set and square stops most shots. Beat him by making him move, catching him before he is set, or hiding the ball.'),
       sec('FIRST-TIME SHOT', 'The deadliest shot. Best when the pass goes ACROSS the keeper box: the keeper has to slide and cannot get set.'),
+      sec('SET PIECES', 'Your corner, or a free kick within shooting range: targets appear on the pitch. LEFT / RIGHT picks NEAR POST, FAR POST, PENALTY SPOT (or SHOOT on a free kick); SHOOT or LOFT delivers it and your nearest teammate attacks the ball. PASS plays it short. Free kicks near goal have a two-man wall: hold a direction after the shot to bend it round.'),
       sec('FIRST TOUCH', 'Hold a direction as a pass reaches you and your first touch knocks it out in front of you that way, and you go with it. Good ball control, a soft pass and no defender on you make it cleaner; under pressure it can die at your feet.'),
       sec('DEFLECTION', 'Stand in front and get a boot on a long-range shot. Good defenders tie up your boot; a shoulder charge on the man in front stops it.'),
       sec('SNAP SHOT', 'A short, quick charge: little power but fast to get off. Best off a dangle or a pass, before the keeper is set.'),
@@ -1930,7 +1931,7 @@ function scrCustomizer(identity, defaults, onSave, onCancel) {
         h('button', { class: 'small' + (L.ribbon ? ' sel' : ''), onclick: () => { id.logo = Object.assign({}, L, { ribbon: !L.ribbon }); renderForm(); update(); } }, 'NAME RIBBON: ' + (L.ribbon ? 'ON' : 'OFF'))));
       // one part at a time (no scrolling): the preview on the right shows every change
     form.append(tabbed('cust', [{ label: 'NAME', el: h('div', null, ...secs.name) }, { label: 'COLOURS', el: h('div', null, ...secs.col) },
-      { label: 'JERSEY', el: h('div', null, ...secs.jersey) }, { label: 'UNIFORMS', el: () => kitEditor(id, () => kitSel, v => { kitSel = v; }, () => { renderForm(); update(); }) }, { label: 'EMBLEM', el: h('div', null, ...secs.emblem) },
+      { label: 'JERSEY', el: h('div', null, ...secs.jersey) }, { label: 'UNIFORMS', el: () => kitEditor(id, () => kitSel, v => { kitSel = v; }, () => { renderForm(); update(); }) }, { label: 'FANS', el: () => fansEditor(id, () => { renderForm(); update(); }) }, { label: 'EMBLEM', el: h('div', null, ...secs.emblem) },
       { label: 'LOGO: SHAPE', el: h('div', null, ...secs.logo1) }, { label: 'LOGO: BORDER', el: h('div', null, ...secs.logo3) }, { label: 'LOGO: COLOURS', el: h('div', null, ...secs.logo2) }]));
   };
   renderForm(); update();
@@ -2194,4 +2195,19 @@ function kitEditor(id, getSel, setSel, redraw) {
       const cv = h('canvas', { width: jb.width, height: jb.height, class: 'px', style: { width: (jb.width * 2) + 'px', height: (jb.height * 2) + 'px', display: 'block', margin: '6px auto', imageRendering: 'pixelated' } });
       cv.getContext('2d').drawImage(jb, 0, 0); return h('div', { style: { textAlign: 'center' } }, h('div', { class: 'muted', style: { fontSize: '7px' } }, 'SHIRT BACK'), cv); })(),
     h('div', { class: 'hint', 'data-help': 'Every player wears the same kit: shirt, shorts, socks, headbands and gloves come from it. Boots, boot stripes, shin pads, sock tape, extras and the keeper\'s shirt and gloves stay personal. Pick tonight\'s kit on the pre-game screen.' }, 'The whole team wears it alike · pick tonight\'s kit before each game.'));
+}
+
+// (Nov 30, Barry) TEAM LOOK > FANS: your supporters' chant. Each one can be heard before you pick it.
+function fansEditor(id, redraw) {
+  if (typeof CHANTS === 'undefined') return h('div', null, '');
+  const cur = chantOf(id);
+  const hear = k => { try { initAudio(); if (AC && AC.resume) AC.resume(); singChant(k, 1); } catch (e) {} };
+  return h('div', null,
+    h('div', { class: 'hint', style: { marginBottom: '6px' } }, 'Your fans sing this at home games: when the crowd gets going and after your goals. Away fans sing their own club\'s chant.'),
+    h('div', { class: 'tiles t2' }, CHANT_KEYS.map(k => h('div', { class: 'panel', style: { padding: '6px', border: k === cur ? '2px solid #ffd23f' : '' } },
+      h('div', { class: 'gold', style: { fontSize: '9px' } }, CHANTS[k].name.toUpperCase() + (k === cur ? ' ✓' : '')),
+      h('div', { style: { fontSize: '8px', margin: '4px 0' } }, chantWords(k, id)),
+      h('div', { class: 'row', style: { gap: '4px' } },
+        h('button', { class: 'small', onclick: () => hear(k) }, '▶ HEAR'),
+        h('button', { class: 'small' + (k === cur ? ' sel' : ''), onclick: () => { id.chant = k; redraw(); } }, k === cur ? 'OUR CHANT' : 'PICK'))))));
 }

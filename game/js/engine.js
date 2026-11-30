@@ -606,7 +606,7 @@ function drawComm() {
 //  GAME FLOW
 // ====================================================================
 function resetPlayerState(p) {
-  Object.assign(p, { _cutFor:undefined, ftT:-99, windUp:null, dkPrep:null, hop:0, kickFT:0, dkOff:0, dkTarget:0, side:1, dkMove:null, dkHead:null, dkCd:0, dkSpam:0, dkAi:0, dkVuln:0, dkFake:0, sprint:false, gCharge:null, gpT:0, covering:0, roam:false, fetch:null, fetched:false, bite:null, gAim:null,
+  Object.assign(p, { _cutFor:undefined, ftT:-99, spRun:null, wall:null, windUp:null, dkPrep:null, hop:0, kickFT:0, dkOff:0, dkTarget:0, side:1, dkMove:null, dkHead:null, dkCd:0, dkSpam:0, dkAi:0, dkVuln:0, dkFake:0, sprint:false, gCharge:null, gpT:0, covering:0, roam:false, fetch:null, fetched:false, bite:null, gAim:null,
     recvT:-99, gLunge:0, down:0, stunType:null, rebT:-99, vx:0, vy:0, inx:0, iny:0, stun:0, slow:0, cd:0, lunge:0, poke:0, block:0, hold:0, charge:-1,
     fx:0, fy:attackDir(p.team), checkTarget:null, aim:null, foSwipe:0 });
 }
@@ -973,13 +973,29 @@ function setupRestart(kind, team, x, y) {
   resetPuck(x, y); puck.owner = taker; puck.lastTouch = taker;
   taker.restart = { kind, t: S.t, x: taker.x, y: taker.y };
   if (kind === 'corner' && typeof keeperUpCheck === 'function' && keeperUpCheck(team) && team === 0 && !S.autoAI) floaters.push({ x: taker.x, y: taker.y - 60, text: 'YOUR KEEPER IS COMING UP: WAIT FOR HIM!', life: 150, color: '#ffd23f' });
+  // (Nov 30) THE WALL: a free kick within shooting range, and two defenders line up between the ball and the goal
+  for (const o of players) o.wall = null;
+  if (kind === 'free') {
+    const gy = oppGoalY(team), dG = hyp(CX - x, gy - y);
+    if (dG < SETP.shotRange && (gy - y) * up > 20) {
+      const dx = (CX - x) / dG, dy = (gy - y) / dG, wx = x + dx * SETP.wallD, wy = y + dy * SETP.wallD;
+      const defs = teamSkaters(1 - team).filter(o => o.on !== false && !(o.stun > 0)).sort((a, b) => hyp(a.x - wx, a.y - wy) - hyp(b.x - wx, b.y - wy)).slice(0, 2);
+      defs.forEach((o, i) => { const off = (i - (defs.length - 1) / 2) * 9; o.wall = { x: wx - dy * off, y: wy + dx * off }; o.x = o.wall.x; o.y = o.wall.y; o.vx = o.vy = 0; o.fx = -dx; o.fy = -dy; });
+      if (defs.length) floaters.push({ x: wx, y: wy - 30, text: 'THE WALL', life: 50, color: '#ffffff' });
+    }
+  }
   // the other side backs off
-  for (const o of teamSkaters(1 - team)) { const d = hyp(o.x - x, o.y - y); if (d < 30) { const k = 30 / (d || 1); o.x = clamp(x + (o.x - x) * k, TL_L + 4, TL_R - 4); o.y = clamp(y + (o.y - y) * k + (d < 1 ? up * 30 : 0), GL_TOP + 4, GL_BOT - 4); } }
-  if (team === 0 && !S.autoAI) { setCtrl(taker, true); if (kind !== 'throw') floaters.push({ x: taker.x, y: taker.y - 44, text: 'LOFT = CROSS · HOLD ACROSS = BEND', life: 110, color: '#ffd23f' }); }
+  for (const o of teamSkaters(1 - team)) { if (o.wall) continue; const d = hyp(o.x - x, o.y - y); if (d < 30) { const k = 30 / (d || 1); o.x = clamp(x + (o.x - x) * k, TL_L + 4, TL_R - 4); o.y = clamp(y + (o.y - y) * k + (d < 1 ? up * 30 : 0), GL_TOP + 4, GL_BOT - 4); } }
+  if (team === 0 && !S.autoAI) { setCtrl(taker, true);
+    const menu = setPieceMenu(taker, kind);                                         // (Nov 30) you pick where it goes
+    if (menu) { taker.restart.menu = menu; taker.restart.sel = menu.def; }
+    else if (kind !== 'throw') floaters.push({ x: taker.x, y: taker.y - 44, text: 'LOFT = CROSS · HOLD ACROSS = BEND', life: 110, color: '#ffd23f' }); }
   sfx.pass && (S.restartT = S.t);
 }
 // the taker is rooted to the spot until he plays it; the computer plays it quickly, you get a few seconds
 function restartTick() {
+  { const pending = players.some(q => q.restart);
+    for (const o of players) if (o.wall) { if (!pending || S.phase !== 'live') o.wall = null; else { o.x = o.wall.x; o.y = o.wall.y; o.vx = o.vy = 0; } } }   // (Nov 30) the wall holds until it's taken
   for (const p of players) {
     if (!p.restart) continue;
     if (puck.owner !== p || S.phase !== 'live') { p.restart = null; continue; }
@@ -1006,6 +1022,75 @@ function restartTick() {
       }
     }
   }
+}
+// ====================================================================
+//  (Nov 30, Barry) SET PIECES YOU CONTROL. Your corner, or your free kick within shooting range: the targets show on
+//  the pitch, LEFT / RIGHT picks one, SHOOT or LOFT delivers it, PASS plays it short as usual. A cross goes to the spot
+//  you picked (the edge of the keeper box at the near or far post, or the penalty spot) and your nearest teammate
+//  attacks it (p.spRun); a free-kick SHOT bends for the corner you picked (hold a direction after to bend it more).
+//  The computer still picks its own. Targets: SETP.
+// ====================================================================
+const SETP = { edge: 8, spot: 6, fkRange: 230, shotRange: 170, runFrames: 70, wallD: 40 };   // wallD: the wall stands this far from the ball (about 3 yards: a small pitch)
+function setPieceMenu(p, kind) {
+  if (kind !== 'corner' && kind !== 'free') return null;
+  const gy = oppGoalY(p.team), up = attackDir(p.team), dG = hyp(CX - p.x, gy - p.y);
+  if (kind === 'free' && (dG > SETP.fkRange || (gy - p.y) * up < 20)) return null;
+  const side = p.x < CX ? -1 : 1, edgeY = gy - up * (SIX_D + SETP.edge), spotY = gy - up * (PEN_SPOT + SETP.spot);
+  const opts = [];
+  if (kind === 'free' && dG < SETP.shotRange) opts.push({ k: 'shot', label: 'SHOOT', x: CX - side * (GOAL_HW - 6), y: gy });
+  opts.push({ k: 'near', label: 'NEAR POST', x: CX + side * (GOAL_HW - 4), y: edgeY });
+  opts.push({ k: 'far', label: 'FAR POST', x: CX - side * (GOAL_HW - 2), y: edgeY });
+  opts.push({ k: 'spot', label: 'PENALTY SPOT', x: CX, y: spotY });
+  return { opts, def: opts[0].k === 'shot' ? 0 : 1 };
+}
+function setPieceInput(p, deliver, short) {
+  const r = p.restart, m = r.menu;
+  const kl = KL(), kr = KR();
+  if (kl && !r.kl) r.sel = (r.sel + m.opts.length - 1) % m.opts.length;
+  if (kr && !r.kr) r.sel = (r.sel + 1) % m.opts.length;
+  r.kl = kl; r.kr = kr;
+  if (short) { r.menu = null; return false; }                               // PASS: play it short (the normal pass)
+  if (!deliver) return false;
+  const o = m.opts[r.sel]; p.restart = null;
+  deliverSetPiece(p, o);
+  return true;
+}
+function deliverSetPiece(p, o) {
+  if (o.k === 'shot') {
+    const d = hyp(o.x - p.x, o.y - p.y) || 1; p.fx = (o.x - p.x) / d; p.fy = (o.y - p.y) / d;
+    shoot(p, 0.9);                                                               // straight at the corner he picked; hold a direction after to bend it
+    floaters.push({ x: p.x, y: p.y - 30, text: 'FREE KICK!', life: 34, color: '#ffd23f' });
+    say(['HE GOES FOR GOAL FROM THE FREE KICK!', 'HE\'S GOING TO HAVE A GO HIMSELF...'], 1, 0.6);
+    if (typeof humanBend === 'function') humanBend(p);
+    return;
+  }
+  // a cross to the spot: the nearest teammate (not the taker) attacks it
+  const mates = teamSkaters(p.team).filter(m => m !== p && m.on !== false && !(m.stun > 0));
+  const m = mates.sort((a, b) => hyp(a.x - o.x, a.y - o.y) - hyp(b.x - o.x, b.y - o.y))[0];
+  const d = hyp(o.x - puck.x, o.y - puck.y) || 1, T = clamp(22 + d * 0.11, 26, 54);
+  if (m) m.spRun = { x: o.x, y: o.y, until: S.t + T + 20 };
+  loftBall(p, o.x, o.y, T, m || null);
+  puck.curve = (p.x < CX ? 1 : -1) * attackDir(p.team) * -0.004;              // the corner's natural in-swing
+  floaters.push({ x: p.x, y: p.y - 30, text: o.label + '!', life: 34, color: '#dbe9ff' });
+  say(o.k === 'near' ? ['WHIPPED IN TO THE NEAR POST...', 'NEAR-POST DELIVERY...'] : o.k === 'far' ? ['HE FLOATS IT TO THE FAR POST...', 'ALL THE WAY TO THE BACK STICK...'] : ['PUT ONTO THE PENALTY SPOT...', 'A BALL INTO THE MIDDLE...'], 1, 0.55);
+  if (MS && p.pl) { const st = pst(p.pl, p.team); st.crs = (st.crs || 0) + 1; }
+  if (typeof humanBend === 'function') humanBend(p);
+}
+// the targets on the pitch (world space), the picked one bright, and the hint over the taker
+function drawSetPieceMenu() {
+  const p = ctrl; if (!p || !p.restart || !p.restart.menu || !hasPuck(p)) return;
+  const m = p.restart.menu, pulse = (S.t >> 3) & 1;
+  toWorld();
+  m.opts.forEach((o, i) => {
+    const on = i === p.restart.sel, r = on ? 6 + pulse : 4;
+    ctx.strokeStyle = on ? '#ffd23f' : 'rgba(255,255,255,.55)'; ctx.lineWidth = on ? 1.4 : 0.8;
+    ctx.beginPath(); ctx.arc(o.x, o.y, r, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(o.x - r - 2, o.y); ctx.lineTo(o.x - r + 2, o.y); ctx.moveTo(o.x + r - 2, o.y); ctx.lineTo(o.x + r + 2, o.y); ctx.stroke();
+    if (on) text(o.label, o.x, o.y - 14, '#ffd23f', 6, 'center', '#000');
+  });
+  const o = m.opts[p.restart.sel];
+  ctx.setLineDash([2, 3]); ctx.strokeStyle = 'rgba(255,210,63,.7)'; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(puck.x, puck.y); ctx.quadraticCurveTo((puck.x + o.x) / 2, Math.min(puck.y, o.y) - 20, o.x, o.y); ctx.stroke(); ctx.setLineDash([]);
+  text('◀ ▶ PICK · ' + Input.label('shoot').split(' / ')[0] + ' / ' + Input.label('loft').split(' / ')[0] + ' DELIVER · PASS: SHORT', clamp(p.x, camX + 60, camX + viewW() - 60), p.y - 58, '#ffffff', 5, 'center', '#000');
 }
 function callPenalty(victim) {
   const team = victim.team;
@@ -2174,6 +2259,7 @@ function thinkHuman(p) {
   const spacePressed = input.spacePressed, shiftPressed = input.shiftPressed, passPressed = input.passPressed, pokePressed = input.pokePressed, loftPressed = input.loftPressed;
   input.spacePressed = input.shiftPressed = input.passPressed = input.pokePressed = input.coverPressed = input.loftPressed = false;
   const pen = S.phase === 'penalty';
+  if (p.restart && p.restart.menu && hasPuck(p) && !pen && setPieceInput(p, spacePressed || loftPressed, passPressed || shiftPressed)) return;   // (Nov 30) your set piece
   if (input.linePressed) { input.linePressed = false; if (!pen && MS && !S.so) { MS.lineReq = true; MS.note = { t: 0, text: 'ROLLING SUB CALLED', life: 90 }; } }
   const now = performance.now();
   // PASS: tap = normal pass; hold to put more on it (full power ~600 ms)
@@ -2819,6 +2905,8 @@ function aiWantsSprint(p) {
 }
 function thinkAI(p, plan) {
   if (p.stun > 0) { p.inx = p.iny = 0; return; }
+  if (p.spRun && S.t < p.spRun.until && !hasPuck(p) && S.phase === 'live') { p.sprint = stamOf(p) > 10; steerTo(p, p.spRun.x, p.spRun.y, 1, 3); return; }   // (Nov 30) attacking your set-piece delivery
+  if (p.spRun && S.t >= p.spRun.until) p.spRun = null;
   // a teammate's pass on its way to him comes first, even in the middle of a line change: turn round and take it
   // (then he moves it on and gets off as fast as he can: see changeTick / thinkCarrierAI)
   if (p.chgOut && puck.passTarget === p && !puck.owner && puck.passFrom && puck.passFrom.team === p.team && S.phase === 'live') { p.chgRush = true; receiverMove(p); return; }
@@ -5773,6 +5861,7 @@ function render() {
   drawLamps();
   drawBenches();
   if (typeof drawCrowdBubbles === 'function') drawCrowdBubbles();
+  if (typeof drawSetPieceMenu === 'function') { ctx.save(); drawSetPieceMenu(); ctx.restore(); }
   worldItems(null);
   if (typeof drawBlimp === 'function') drawBlimp();                    // above everything on the ice and in the stands
   worldBars(null);

@@ -454,7 +454,7 @@ const standTier = v => v >= 70 ? 'RESPECTED VETERAN' : v >= 50 ? 'ESTABLISHED' :
 const leaderOf = (t, pid) => !t || !t.leaders ? null : t.leaders.c === pid ? 'C' : t.leaders.a.includes(pid) ? 'A' : null;
 
 // ---------- teams
-function teamIdentity(t) { return { id: t.id, city: t.city, nick: t.nick, abbr: t.abbr, colors: { ...t.colors }, style: t.style, emblem: t.emblem, trim: t.trim || null, logo: t.logo ? { ...t.logo } : null, kits: t.kits ? JSON.parse(JSON.stringify(t.kits)) : null }; }
+function teamIdentity(t) { return { id: t.id, city: t.city, nick: t.nick, abbr: t.abbr, colors: { ...t.colors }, style: t.style, emblem: t.emblem, trim: t.trim || null, logo: t.logo ? { ...t.logo } : null, kits: t.kits ? JSON.parse(JSON.stringify(t.kits)) : null, chant: t.chant || null }; }   // (Nov 30) chant: the club's terrace chant
 function teamStrength(save, teamId) {
   const lu = lineupFor(save, teamId);
   const sk = lu.lines.flat().filter(Boolean);

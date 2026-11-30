@@ -32,7 +32,7 @@ function studioKits(id) {
 function studioOut(id) {
   const kits = studioClone(id.kits);
   return { city: id.city.trim(), nick: id.nick.trim(), abbr: (id.abbr || id.nick.slice(0, 3)).toUpperCase().slice(0, 3), colors: { ...id.colors },
-    style: kits.home.style || id.style, emblem: id.emblem, logo: id.logo ? { ...id.logo } : null, trim: kits.home.gold ? 'gold' : null, kits };
+    style: kits.home.style || id.style, emblem: id.emblem, logo: id.logo ? { ...id.logo } : null, trim: kits.home.gold ? 'gold' : null, kits, chant: id.chant || null };
 }
 // a small "name it" dialog
 function studioNameDlg(title, start, okLabel, onOk) {
@@ -96,13 +96,26 @@ function studioClub() {
     presets: () => q.gearPresets, presetsChanged: () => { PROFILE.dirty = true; },
     opponents: () => { try { return clubLadderTeams().map(x => x.ident); } catch (e) { return []; } },
     onSave: (out, draft) => {
-      Object.assign(c, { city: out.city, nick: out.nick, abbr: out.abbr, colors: out.colors, emblem: out.emblem, style: out.style, trim: out.trim, logo: out.logo, kits: out.kits });
+      Object.assign(c, { city: out.city, nick: out.nick, abbr: out.abbr, colors: out.colors, emblem: out.emblem, style: out.style, trim: out.trim, logo: out.logo, kits: out.kits, chant: out.chant });
       const hk = out.kits.home; c.uni = { helmet: hk.helmet, gloves: hk.gloves, socks: hk.socks, fit: hk.fit };          // (older readers)
       for (const d of draft) c.pgear[d.id] = { gear: d.gear, look: d.look };
       PROFILE.dirty = true; toast('Look saved.'); go(scrClub); },
     onCancel: () => go(scrClub) };
 }
 
+// (Nov 30) the fans' chant, picked in IDENTITY: one line with ◀ ▶, HEAR, and the words with the club's name
+function studioChantRow(id, redraw) {
+  if (typeof CHANTS === 'undefined') return null;
+  const cur = chantOf(id), i = CHANT_KEYS.indexOf(cur);
+  const step = d => { id.chant = CHANT_KEYS[(i + d + CHANT_KEYS.length) % CHANT_KEYS.length]; redraw(); };
+  const hear = () => { try { initAudio(); if (AC && AC.resume) AC.resume(); singChant(chantOf(id), 1); } catch (e) {} };
+  return h('div', null,
+    h('div', { class: 'idcyc' }, h('span', { class: 'gold' }, 'TUNE'), h('button', { class: 'small', onclick: () => step(-1) }, '◀'),
+      h('span', { class: 'idval' }, CHANTS[cur].name.toUpperCase()), h('button', { class: 'small', onclick: () => step(1) }, '▶')),
+    h('div', { class: 'row', style: { justifyContent: 'flex-start', gap: '6px', margin: '3px 0 0', alignItems: 'center' } },
+      h('button', { class: 'small', onclick: hear }, '♪ HEAR IT'),
+      h('div', { class: 'muted', style: { fontSize: '7px' } }, '"' + chantWords(cur, id) + '" · sung at home games and after your goals')));
+}
 // ---------- the studio screen
 function scrStudio(ctx) {
   const id = studioClone(ctx.ident); if (!id.colors) id.colors = { p: '#2a4fa0', s: '#141832', a: '#ffd23f' }; studioKits(id);
@@ -147,7 +160,9 @@ function scrStudio(ctx) {
         cyc('shape', 'SHAPE'), cyc('fill', 'COLOUR'), cyc('border', 'BORDER'), cyc('orn', 'ORNAMENT'), cyc('bg', 'BACKGROUND'), cyc('tint', 'CREST COLOURS'),
         h('div', { class: 'row', style: { justifyContent: 'flex-start', margin: '4px 0 0', gap: '4px' } },
           h('button', { class: 'small' + (L.flip ? ' sel' : ''), onclick: () => { id.logo = Object.assign({}, L, { flip: !L.flip }); redraw(); } }, 'MIRROR: ' + (L.flip ? 'ON' : 'OFF')),
-          h('button', { class: 'small' + (L.ribbon ? ' sel' : ''), onclick: () => { id.logo = Object.assign({}, L, { ribbon: !L.ribbon }); redraw(); } }, 'NAME RIBBON: ' + (L.ribbon ? 'ON' : 'OFF')))),
+          h('button', { class: 'small' + (L.ribbon ? ' sel' : ''), onclick: () => { id.logo = Object.assign({}, L, { ribbon: !L.ribbon }); redraw(); } }, 'NAME RIBBON: ' + (L.ribbon ? 'ON' : 'OFF'))),
+        typeof fansEditor === 'function' && typeof CHANTS !== 'undefined' ? h('div', { class: 'grouplab' }, 'TERRACE CHANT') : null,
+        typeof fansEditor === 'function' ? studioChantRow(id, redraw) : null),
       h('div', { class: 'idcol' }, h('div', { class: 'grouplab' }, 'CREST'), emblems));
   };
 
@@ -403,6 +418,7 @@ clubLookPanel = function () {
     const c = clubData();
     if (c.kits) base.ident.kits = studioClone(c.kits);
     if (c.logo) base.ident.logo = Object.assign({}, c.logo);
+    if (c.chant) base.ident.chant = c.chant;
     if (c.pgear) for (const pid of rosterIds(base.t)) { const p = base.fake.players[pid], pg = c.pgear[pid]; if (!pg) continue;
       p.gear = Object.assign({}, p.gear, pg.gear); for (const k of Object.keys(p.gear)) if (gearLocked(p.gear[k], k)) delete p.gear[k];
       if (pg.look) p.look = Object.assign({}, pg.look); }

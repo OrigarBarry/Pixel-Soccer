@@ -38,7 +38,7 @@ function cvFill(str) {
 function crowdSay(kind, opts = {}) {
   const lines = CROWD_LINES[kind]; if (!lines) return;
   if (Math.random() > 0.25 + 0.75 * crowdLife()) return;                // fewer voices in a half-empty rink
-  const txt = cvFill(lines[(Math.random() * lines.length) | 0]).slice(0, 22);
+  const txt = cvFill(lines[(Math.random() * lines.length) | 0]).slice(0, kind === '_chant' ? 26 : 22);
   const away = !!opts.away, hm = cvHome(), team = away ? 1 - hm : hm;
   const sides = ['L', 'R'].filter(k => typeof STAD !== 'undefined' && STAD.view[k] && STAD.view[k].x1 - STAD.view[k].x0 > 40);
   let where = 'rink';
@@ -73,8 +73,8 @@ function crowdTick() {
   const hm = cvHome(), aw = 1 - hm;
   // goals
   for (const t of [0, 1]) if (S.score[t] > CV.lastScore[t]) {
-    if (t === hm) { crowdBurst('goal', 4, { big: true, life: 150 }); crowdSfx('roar'); }
-    else { crowdBurst('awayGoal', 2); crowdBurst('awayFans', 2, { away: true, life: 140 }); crowdSfx('groan'); }
+    if (t === hm) { crowdBurst('goal', 4, { big: true, life: 150 }); crowdSfx('roar'); CV.singAt = S.t + 170; CV.singAway = false; }   // (Nov 30) then they sing
+    else { crowdBurst('awayGoal', 2); crowdBurst('awayFans', 2, { away: true, life: 140 }); crowdSfx('groan'); CV.singAt = S.t + 150; CV.singAway = true; }
     CV.cd = 200; CV.idleT = 600;
   }
   CV.lastScore = S.score.slice();
@@ -97,6 +97,7 @@ function crowdTick() {
   // fights
   if (S.phase === 'fight' && !CV.fightSeen) { CV.fightSeen = true; crowdBurst('fight', 3); crowdSfx('roar'); CV.cd = 200; }
   else if (S.phase !== 'fight') CV.fightSeen = false;
+  if (CV.singAt && S.t >= CV.singAt) { CV.singAt = 0; if (S.screen === 'play' && Math.random() < 0.75) crowdSing(CV.singAway); }
   crowdTerraces(hm, aw);                                                       // (Nov 30) OLÉ! on a passing move, the thunder clap for a home corner
   if (S.phase !== 'live' || CV.cd > 0) return;
   const own = puck.owner;
@@ -113,7 +114,10 @@ function crowdTick() {
   // chants every so often
   if (--CV.idleT <= 0) {
     CV.idleT = 900 + Math.random() * 900;
-    if (Math.random() < 0.78) { crowdSay('idle', { life: 160 }); crowdSfx(Math.random() < 0.5 ? 'comeon' : 'name'); }
+    const r = Math.random();
+    if (r < 0.4) crowdSing(false);                                             // (Nov 30) the club's own chant
+    else if (r < 0.78) { crowdSay('idle', { life: 160 }); crowdSfx(Math.random() < 0.5 ? 'comeon' : 'name'); }
+    else if (r < 0.9) crowdSing(true);                                         // the away end answers with theirs
     else crowdSay('awayIdle', { away: true, life: 140 });
     CV.cd = 160;
   }
@@ -845,4 +849,59 @@ function crowdTerraces(hm, aw) {
       thunder.i++; thunder.next = S.t + Math.round(gap * 60);
     }
   }
+}
+
+// ====================================================================
+//  (Nov 30, Barry) CLUB CHANTS. Every club's fans have a chant of their own: a short original melody (CHANTS, none
+//  borrowed from a real song), sung by the whole end on terrace vowels with claps, with its words in the bubbles.
+//  A computer club's chant is picked from its name (it always sings the same one); your club picks its own in
+//  TEAM LOOK > FANS (stored as the team identity's .chant). The home end sings it when the crowd chants and after a
+//  home goal; the away end sings theirs, quieter, now and then and after an away goal.
+//  notes: [semitones above the key, beats, vowel]; claps: beats after the start; key: the root in Hz.
+// ====================================================================
+const CHANT_VOW = { o: 560, a: 760, e: 1500, i: 2000, u: 420 };
+const CHANTS = {
+  hymn:   { name: 'Terrace Hymn', words: 'OH {N}, WE LOVE YOU!', bpm: 92, key: 196, notes: [[0, 1, 'o'], [4, 1, 'o'], [7, 2, 'e'], [5, 1, 'e'], [4, 1, 'o'], [2, 1, 'u'], [0, 3, 'o']], claps: [] },
+  march:  { name: 'Drum March', words: '{N}! {N}! {N}!', bpm: 120, key: 220, notes: [[7, 0.75, 'a'], [3, 1.25, 'o'], [0, 1, 'r'], [7, 0.75, 'a'], [3, 1.25, 'o'], [0, 1, 'r'], [7, 0.75, 'a'], [3, 1.25, 'o']], claps: [2.4, 2.7, 5.4, 5.7, 8.4, 8.7, 9] },
+  bounce: { name: 'The Bounce', words: "WE'RE THE {N}!", bpm: 132, key: 233, notes: [[7, 0.5, 'i'], [7, 0.5, 'e'], [5, 0.5, 'a'], [4, 1.5, 'o'], [7, 0.5, 'i'], [7, 0.5, 'e'], [9, 0.5, 'a'], [7, 1.5, 'o']], claps: [3, 3.5, 7, 7.25, 7.5] },
+  rising: { name: 'Rising Up', words: 'UP THE {N}!', bpm: 104, key: 196, notes: [[0, 1, 'u'], [2, 1, 'a'], [4, 1, 'e'], [5, 1, 'a'], [7, 2, 'o'], [9, 1, 'e'], [7, 3, 'o']], claps: [8, 9, 10] },
+  stomp:  { name: 'Stand Up', words: 'STAND UP FOR THE {N}!', bpm: 112, key: 208, notes: [[0, 0.5, 'a'], [0, 0.5, 'a'], [3, 1, 'u'], [0, 0.5, 'o'], [-2, 0.5, 'e'], [0, 2, 'o']], claps: [5, 5.5, 6, 7, 7.5, 8] },
+  echo:   { name: 'Here We Go', words: 'HERE WE GO, {N}!', bpm: 116, key: 220, notes: [[4, 1, 'i'], [2, 0.5, 'e'], [0, 1.5, 'o'], [4, 1, 'i'], [2, 0.5, 'e'], [0, 1.5, 'o'], [7, 1, 'a'], [5, 1, 'e'], [4, 2, 'o']], claps: [] },
+  waltz:  { name: 'Till I Die', words: '{N} TILL I DIE!', bpm: 132, key: 196, notes: [[0, 2, 'o'], [4, 1, 'e'], [7, 2, 'a'], [5, 1, 'i'], [4, 2, 'i'], [2, 1, 'a'], [0, 3, 'i']], claps: [] },
+  siren:  { name: 'Oh-Oh-Oh', words: 'OH-OH-OH {N}!', bpm: 124, key: 247, notes: [[0, 1, 'o'], [3, 1, 'o'], [7, 2, 'o'], [5, 1, 'o'], [3, 1, 'o'], [0, 2, 'o']], claps: [8, 8.5, 9] },
+};
+const CHANT_KEYS = Object.keys(CHANTS);
+function chantOf(team) {                                  // a team identity -> its chant key
+  if (team && team.chant && CHANTS[team.chant]) return team.chant;
+  let h0 = 0; for (const ch of String((team && (team.id || team.nick || team.city)) || 'x')) h0 = (h0 * 31 + ch.charCodeAt(0)) >>> 0;
+  return CHANT_KEYS[h0 % CHANT_KEYS.length];
+}
+// sing it (vol: 1 = the home end, about 0.45 the away end); returns its length in seconds
+function singChant(key, vol = 1, t0) {
+  const C = CHANTS[key]; if (!C || typeof AC === 'undefined' || !AC || !master) return 0;
+  const beat = 60 / C.bpm, life = 0.35 + 0.65 * crowdLife();
+  let t = t0 != null ? t0 : AC.currentTime + 0.05;
+  const start = t;
+  for (const [semi, b, v] of C.notes) {
+    const d = b * beat;
+    if (v !== 'r') { const f = C.key * Math.pow(2, semi / 12); crowdVoices(t, d * 0.92, f, f * 0.995, { n: Math.round(8 + 6 * vol), formant: CHANT_VOW[v] || 700, lp: 2200, vol: 0.05 * vol * life, att: 0.035, vib: d > 0.5 }); }
+    t += d;
+  }
+  for (const c of C.claps) crowdClap(start + c * beat, 0.2 * vol * life);
+  return t - start;
+}
+function chantWords(key, team) {
+  const C = CHANTS[key]; if (!C) return '';
+  return C.words.replace(/\{N\}/g, ((team && (team.nick || team.abbr)) || '').toUpperCase()).slice(0, 26);
+}
+// in a match: the home end (or the away end) sings its club's chant, with its words in the bubbles
+function crowdSing(away) {
+  if (!S.match || !S.match.teams || S.demo) return;
+  const hm = cvHome(), t = away ? 1 - hm : hm, team = S.match.teams[t];
+  const key = chantOf(team), words = chantWords(key, TEAM[t] || team);
+  if (words && typeof crowdSay === 'function') {
+    CROWD_LINES._chant = [words];
+    for (let i = 0; i < (away ? 1 : 2); i++) crowdSay('_chant', { away, big: !away, life: 170 });
+  }
+  if (S.sound && AC && master) singChant(key, away ? 0.45 : 1);
 }
