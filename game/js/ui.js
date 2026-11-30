@@ -947,7 +947,7 @@ function scrHub() {
       tile('ROSTER', 'Lines, keepers, swaps', () => go(scrRoster)),
       tile('PLAYER STATS', lead && lead.pts ? `${Pl(lead.id).last} ${lead.pts} PTS` : 'Leaders', () => go(scrStats)),
       tile('TEAM LOOK', 'Colors, jersey, logo', custom),
-      tile('GEAR', 'Headbands, masks, boots', () => go(() => scrGear())),
+      tile('GEAR', 'Boots, keeper shirts, extras', () => go(() => scrGear())),
       tile('LEGACY', `${myTro ? myTro + ' troph' + (myTro > 1 ? 'ies' : 'y') : 'No trophies yet'} · ${Object.values(save.ach || {}).filter(a => a.done).length}/${ACHIEVEMENTS.length}`, () => { UI.legBack = scrHub; go(scrRooms); }),
       tile('ARENA', 'Logo, ads, lights', () => go(scrArena))) },
     { label: 'FRONT OFFICE' + ((save.tradeOffers || []).length ? ' •' : ''), el: () => h('div', { class: 'tiles' },

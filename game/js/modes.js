@@ -27,12 +27,12 @@ const QP_UNLOCKS = [
   { cos: 'golden_horn',    text: 'Win a best-of-7 shootout series',           ok: () => qpHas('so7') },
   { cos: 'emblem_phoenix', text: 'Win an 8- or 16-team Quick Play tournament', ok: () => qpHas('tour8') || qpHas('tour16') },
   { cos: 'jersey_galaxy',  text: 'Win a 16-team tournament of best-of-7 series', ok: () => qpHas('tour16b7') },
-  { cos: 'boot_sock',      text: 'Win 10 Quick Play games',                   ok: () => (qpProg().n.wins || 0) >= 10 },
+  { cos: 'boot_sock',      text: 'Win 15 Quick Play games',                   ok: () => (qpProg().n.wins || 0) >= 15 },
   { cos: 'emblem_laurel',  text: 'Win 25 Quick Play games',                   ok: () => (qpProg().n.wins || 0) >= 25 },
 ];
 function qpCheckUnlocks() {
   for (const u of QP_UNLOCKS) if (COSMETICS[u.cos] && !hasCosmetic(u.cos) && u.ok()) {
-    if (grantCosmetic(null, u.cos, 'Quick Play: ' + u.text)) toast('UNLOCKED · ' + COSMETICS[u.cos].name.toUpperCase() + ' (' + u.text + ')');
+    if (grantCosmetic(null, u.cos, 'Quick Play: ' + u.text) && !(typeof bootReveal === 'function' && bootReveal(u.cos))) toast('UNLOCKED · ' + COSMETICS[u.cos].name.toUpperCase() + ' (' + u.text + ')');   // (Nov 30) new boots get a reveal
   }
 }
 

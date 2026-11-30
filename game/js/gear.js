@@ -131,7 +131,7 @@ function scrGear(pid) {
       opts = Object.entries(GEAR_OPTS[cat.k]).map(([v, label]) => {
         const lockId = gearLockId(cat.k, v), lock = gearLocked(v, cat.k);
         return h('button', { class: 'small gearopt' + (g[cat.k] === v ? ' sel' : '') + (lock ? ' locked' : ''), title: lock ? unlockHint(lockId) : label,
-          onclick: () => { if (lock) return toast(unlockHint(lockId)); p.gear = Object.assign(gearOf(p), { [cat.k]: v }); Store.autosave(save); render(); } },
+          onclick: () => { if (lock) return toast(unlockHint(lockId)); p.gear = Object.assign(gearOf(p), { [cat.k]: v }); Store.autosave(save); if (cat.k === 'bootcut' || cat.k === 'skates') bootTryOn(gearOf(p).bootcut); render(); } },   // (Nov 30) hear the boots as you pick them
           gearOptionCanvas(p, team, cat.k, v, lock), h('div', null, lock ? ' ???' : label.replace(' ★', '')));
       });
     } else {
@@ -738,3 +738,56 @@ const NEW_ACH = [
   { id: 'fanfave', name: 'Fan Favourites', cat: 'Customization', desc: 'Reach 75 fan popularity.', on: 'game', test: s => finOf(s.teams[s.userTeamId]).pop >= 75, reward: { cosmetic: 'jersey_aurora' } },
 ];
 for (const a of NEW_ACH) if (!ACH_BY_ID[a.id]) { ACHIEVEMENTS.push(a); ACH_BY_ID[a.id] = a; }
+
+
+// ====================================================================
+//  BOOT REVEAL (Nov 30, Barry): earning new boots is a moment. A pop-up shows the pair close up, they stamp down
+//  with their own kick sound (tap, tap, BOOM), and it says where to put them on. Picking a boot style or colour on
+//  the gear screen plays that style's kick too (bootTryOn).
+// ====================================================================
+const BOOT_SHOW = { boot_sock: { cut: 'sock', skates: 'pink', stick: 'white' }, boot_street: { cut: 'street', skates: 'white', stick: 'green' } };
+function bootTryOn(cut, power = 0.75) {
+  try { if (typeof initAudio === 'function') initAudio(); if (typeof sfx !== 'undefined' && sfx.bootKick) { sfx.bootKick(cut, power); if (cut === 'classic' || !cut) sfx.pass(); } } catch (e) {}
+}
+const BOOT_REVEALS = [];
+function bootReveal(cos) {
+  const show = BOOT_SHOW[cos]; if (!show || typeof document === 'undefined') return false;
+  BOOT_REVEALS.push(cos); if (BOOT_REVEALS.length > 1) return true;          // one at a time
+  const C = (typeof TEAM !== 'undefined' && TEAM[0] && TEAM[0].main) ? TEAM[0] : teamPalette(teamIdentity(0), false);
+  const W0 = 240, H0 = 120, cv = h('canvas', { width: W0, height: H0, class: 'px', style: { width: '480px', maxWidth: '86vw', height: 'auto', display: 'block', margin: '6px auto', background: '#3f8f3a', borderRadius: '8px', imageRendering: 'pixelated' } });
+  const pl = { num: 10, gear: { bootcut: show.cut, skates: show.skates, stick: show.stick, socks: 'team', tape: 'none' }, look: {} };
+  const draw = (drop, lift) => {               // drop: pixels still above the grass; lift: the stamp
+    const c = cv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#3f8f3a'; c.fillRect(0, 0, W0, H0);
+    c.fillStyle = '#4a9a44'; for (let y = 0; y < H0; y += 12) c.fillRect(0, y, W0, 6);
+    drawFigureOn(cv, C, [fakeSkater({ pl, num: 10, fy: 1, px: W0 / 2, py: H0 - 10 - drop, anim: lift })], 7);
+  };
+  const box = h('div', { class: 'panel', style: { textAlign: 'center', maxWidth: '560px', margin: '0 auto' } },
+    h('div', { style: { color: '#ffd23f', fontSize: '12px', letterSpacing: '2px' } }, 'NEW BOOTS UNLOCKED'),
+    h('h2', { style: { margin: '6px 0 2px' } }, COSMETICS[cos].name.toUpperCase()),
+    cv,
+    h('div', { class: 'muted', style: { fontSize: '9px', lineHeight: 1.6 } }, COSMETICS[cos].desc),
+    h('div', { style: { fontSize: '9px', margin: '8px 0 10px', lineHeight: 1.6 } }, 'Put them on in a season: MY TEAM > GEAR > BOOT STYLE. Any boot colour works with them.'),
+    h('div', { class: 'row', style: { justifyContent: 'center', gap: '8px' } },
+      h('button', { class: 'small', onclick: () => bootTryOn(show.cut, 1) }, 'HEAR THEM'),
+      h('button', { class: 'primary', onclick: () => close() }, 'NICE!')));
+  const ov = h('div', { class: 'bootreveal', style: { position: 'fixed', inset: '0', zIndex: 9999, background: 'rgba(5,7,18,.78)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px' } }, box);
+  const close = () => { ov.remove(); BOOT_REVEALS.shift(); if (BOOT_REVEALS.length) { const nx = BOOT_REVEALS.shift(); bootReveal(nx); } };
+  ov.addEventListener('click', e => { if (e.target === ov) close(); });
+  document.body.appendChild(ov);
+  // the drop and the stamps: they fall onto the grass, then tap, tap, BOOM
+  let f = 0; const steps = 46;
+  const tick = () => {
+    if (!ov.isConnected) return;
+    f++;
+    const drop = f < 14 ? Math.round((14 - f) * (14 - f) / 4) : 0;
+    const stamp = [20, 28, 38].findIndex(t => f >= t && f < t + 4);
+    draw(drop, stamp >= 0 ? Math.PI / 2 : 0);
+    if (f === 14) bootTryOn(show.cut, 0.3);
+    if (f === 20) bootTryOn(show.cut, 0.4);
+    if (f === 28) bootTryOn(show.cut, 0.5);
+    if (f === 38) { bootTryOn(show.cut, 1); if (typeof sfx !== 'undefined' && sfx.cheer) try { sfx.cheer(0.5); } catch (e) {} }
+    if (f < steps) setTimeout(tick, 33);
+  };
+  draw(49, 0); setTimeout(tick, 120);
+  return true;
+}
