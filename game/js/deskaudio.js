@@ -799,44 +799,47 @@ function deskPanel(save, opts = {}) {
 }
 
 // ====================================================================
-//  THE BOOTH (Nov 23): during games Kenji Moreau (the hype) and Marcus Bell (the coach's eye) take turns calling the
-//  big moments in their Ball Talk voices. Only lines that matter are spoken (priority 2+: goals, big hits, breakaways,
-//  penalties, period starts); the small stuff stays text. After a goal the other man sometimes adds a word.
-//  AUDIO > COMMENTARY VOICES turns it off; COMMENTARY VOLUME sets the level.
+//  THE BOOTH (Nov 30, Barry): during matches two of the desk's co-hosts call the big moments in their Ball Talk voices:
+//  DEB KOWALCHUK (loud youth-soccer mom, the play-by-play) and SKIP MERRIWEATHER (the groundsman, slow and dry, the colour).
+//  Only lines that matter are spoken (priority 2+: goals, penalties, cards, breakaways, posts and bars, headers, the
+//  start of each half); the small stuff stays text. After a goal the other one sometimes adds a word. The crowd dips under
+//  the call. AUDIO > COMMENTARY VOICES turns it off; COMMENTARY VOLUME sets the level. (Hockey uses Kenji and Marcus.)
 // ====================================================================
 const BOOTH_MIX = 1.15;                                      // over the crowd and the effects (the desk mix sits under studio music)
-const BOOTH = { next: 'kenji', until: 0, prio: 0, timer: null };
-const BOOTH_NAME = { kenji: 'KENJI', marcus: 'MARCUS' };
+const BOOTH = { next: 'deb', until: 0, prio: 0, timer: null };
+const BOOTH_NAME = { deb: 'DEB', skip: 'SKIP' };
 const BOOTH_REACT = {
-  kenji: ['Oh, what a goal!', 'Are you kidding me?!', 'This building is rocking!', 'Unbelievable!', 'Put that one on the highlight reel!'],
-  marcus: ['Great patience on that.', 'He made that look easy.', 'You cannot leave him alone in there.', 'That is a coaching point right there.', 'Beautiful play, start to finish.'],
+  deb: ['Oh, what a goal!', 'Are you KIDDING me?!', 'Listen to this place!', 'Orange slices for everybody!', 'Put that on the highlight reel!', 'That is how I taught it!', 'Get IN there!'],
+  skip: ['Nice touch, that.', 'Ball ran true for him. That\'s the grass.', 'Seen a lot of goals. That was a good one.', 'He didn\'t rush it. Good.', 'Pitch is playing fast tonight.', 'Keeper never had a chance.', 'Lovely. Just lovely.'],
 };
 const boothOn = () => S.sound && !(S.pres && S.pres.boothVoice === false) && typeof AC !== 'undefined' && AC && master && AC.state === 'running'
   && S.screen === 'play' && !(S.match && S.match.demo) && !S.demo;
 const boothCase = t => String(t).toLowerCase().replace(/(^|[.!?]\s+)([a-z])/g, (m, a, b) => a + b.toUpperCase()).replace(/\bi\b/g, 'I');
+// the crowd dips under the call (soccer mixes its crowd every frame in updateAudio, which reads S.boothDuck)
+if (typeof duckArena !== 'function') var duckArena = until => { S.boothDuck = until; };
 function boothSpeak(who, text, delay = 0) {
-  const base = DESK_VOICE[who] || DESK_VOICE.kenji, k = 'booth_' + who;
+  const base = DESK_VOICE[who] || DESK_VOICE.deb, k = 'booth_' + who;
   DESK_VOICE[k] = Object.assign({}, base, { vol: base.vol * BOOTH_MIX * ((typeof VOL !== 'undefined' && VOL.booth != null) ? VOL.booth : 1) });
   const r = deskSpeak('booth', boothCase(text), k, AC.currentTime + delay);
-  if (r && r.end && typeof duckArena === 'function') duckArena(r.end);   // (Nov 30) the crowd and organ dip under the call
+  if (r && r.end && typeof duckArena === 'function') duckArena(r.end);
   return r;
 }
 // called by say() for the line it just put on screen
 function boothSay(text, prio) {
   if (prio < 2) return null;
   if (!boothOn()) return null;
-  if (BOOTH.match !== S.match) { BOOTH.match = S.match; BOOTH.next = 'kenji'; BOOTH.until = 0; }   // Kenji opens every game
+  if (BOOTH.match !== S.match) { BOOTH.match = S.match; BOOTH.next = 'deb'; BOOTH.until = 0; }   // Deb opens every game
   const now = AC.currentTime;
   if (now < BOOTH.until) {                                   // someone is still talking: only a bigger moment cuts in
     if (prio <= BOOTH.prio) return null;
     deskHush(); clearTimeout(BOOTH.timer);
   }
-  const who = BOOTH.next; BOOTH.next = who === 'kenji' ? 'marcus' : 'kenji';
+  const who = BOOTH.next; BOOTH.next = who === 'deb' ? 'skip' : 'deb';
   const goal = prio >= 3 && S.phase === 'goal';
   let r; try { r = boothSpeak(who, text, goal ? 0.25 : 0.05); } catch (e) { return null; }
   BOOTH.until = r.end; BOOTH.prio = prio;
   if (goal && Math.random() < 0.45) {                       // the partner chimes in once the call is done
-    const mate = who === 'kenji' ? 'marcus' : 'kenji', line = BOOTH_REACT[mate][(Math.random() * BOOTH_REACT[mate].length) | 0];
+    const mate = who === 'deb' ? 'skip' : 'deb', line = BOOTH_REACT[mate][(Math.random() * BOOTH_REACT[mate].length) | 0];
     clearTimeout(BOOTH.timer);
     BOOTH.timer = setTimeout(() => {
       if (!boothOn()) return;

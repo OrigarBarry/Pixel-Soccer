@@ -537,6 +537,8 @@ function scrSettings(back) {
       slider('PUMP-UP SONGS (STOPPAGES)', () => VOL.pump ?? 1, v => { VOL.pump = v; audioChanged(); }),
       slider('EFFECTS VOLUME', () => VOL.sfx, v => { VOL.sfx = v; audioChanged(); MenuFX.play('move'); }),
       optBtn('BAND STINGS', () => S.pres.voice === false ? 'OFF' : 'ON', () => { S.pres.voice = S.pres.voice === false; if (S.pres.voice !== false && typeof voiceCue === 'function') { lastVoice = 0; voiceCue('goal', 1, true); } }),
+      optBtn('COMMENTARY VOICES (DEB & SKIP)', () => S.pres.boothVoice === false ? 'OFF' : 'ON', () => { S.pres.boothVoice = S.pres.boothVoice === false; if (S.pres.boothVoice === false && typeof deskHush === 'function') deskHush(); }),   // (Nov 30, from hockey)
+      slider('COMMENTARY VOLUME', () => VOL.booth ?? 1, v => { VOL.booth = v; audioChanged(); }),
       optBtn('MUSIC', () => VOL.menuMusic ? 'ON' : 'OFF', () => { VOL.menuMusic = !VOL.menuMusic; audioChanged(); if (VOL.menuMusic) Music.unlock(); }),
       ) },
     { label: 'SONGS', el: () => h('div', { class: 'panel' }, h('h3', { style: { marginTop: 0 } }, 'SONGS'), h('div', { class: 'hint' }, 'Untick a song to drop it from the rotation. Menu songs shuffle every two minutes; the pump-up songs play at stoppages and between halves.'),

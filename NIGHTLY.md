@@ -2,6 +2,19 @@
 
 The two reports below were written before this repository existed and were first kept in the Claude project (claude/pixel-soccer-nightly.md). From 25 Nov 2026 the nightly run writes here.
 
+## 30 Nov 2026, evening (Pixel Soccer project chat, not a nightly run): BALL TALK LIVE grows up
+
+**Short version:** the broadcast desk on the season hub now has everything Pixel Hockey's show has, rewritten for soccer, plus three soccer extras. All published in three steps, all tested (zero errors).
+- **New co-hosts** (Barry's picks, same as hockey): Sterling Vance (the snob in oatmeal), Deb Kowalchuk (23 years a youth-soccer mom, orange slices at the desk), Skip Merriweather (41 years the groundsman, on the mower, backs Bone on the saucers), Todd Pruitt (everything is rigged) and Brooke Lindqvist (the 19-year-old intern). Each has their own voice and their own way of needling Bone. [The new co-hosts](nightly/2026-11-30/desk-new-cohosts.png).
+- **Looks that change:** T's facial hair changes every few shows (clean-shaven with a tuxedo on big nights); Mr Anderson's beard changes, and some nights he does the Replay Centre in a club's shirt (the league leader, or the favourite on a final). [Anderson's shirts](nightly/2026-11-30/desk-anderson-shirts.png).
+- **The studio** changes colour and background with the season (special nights like the Opening Invitational, rivalry nights, finals).
+- **About four times the banter:** Bone's wife (hates every suit, secretly loves them), T at 52 getting dad-age jokes, Anderson's brawn over brain, and each co-host's own running jokes. Jokes are dealt like cards, so none repeats until the rest have been told. [A whole show, start to finish](nightly/2026-11-30/desk-show.png).
+- **New for soccer:** Bone reacts the show after you change your look in the Look Studio (a loud new kit makes him jealous); a **Golden Boot race** every third show (the league's top 3 scorers); and on the STRICT or LENIENT referee setting, the hosts joke about the card-happy (or whistle-shy) refs.
+- **In matches, Deb and Skip call the big moments out loud** (goals, penalties, cards, breakaways, the woodwork, headers, kickoffs); the crowd dips under them and the other one sometimes adds a word after a goal. Their name shows on the caption. Settings > Audio: COMMENTARY VOICES (on/off) and COMMENTARY VOLUME. [Deb calls it](nightly/2026-11-30/booth-deb-calls-it.png).
+- Tested: 60 game days of shows, every co-host on the desk, whole shows played through, kit / referee / Golden Boot segments, 6 full computer matches with the commentary on (2 to 9 goals a match), switching it off. Zero page errors.
+- Page versions: built on **1796079934-20f4**; published 1796080466-b614 (cast, looks, studio, banter), 1796080584-1b6e (kit reaction, Golden Boot, referee jokes) and **1796080929-9a6f** (commentary, live). To roll back everything here, republish 1796079934-20f4.
+- For the developer chat: notes/conversion-notes.md, Round 19.
+
 ## 30 Nov 2026, evening (Pixel Soccer project chat, not a nightly run)
 
 **Short version:** two things Barry asked for, published and tested (zero errors). **Set pieces you aim:** on your corners and close free kicks, target rings appear in the box; LEFT / RIGHT picks near post, far post or the penalty spot (or SHOOT from a close free kick), SHOOT or LOFT sends it, PASS still plays it short. Your nearest teammate runs onto the spot you picked. Close free kicks get a two-man wall. **Club chants:** every club's fans sing their own short chant (8 original tunes, with the club's name in the words) when the crowd gets going and after goals; the away end sings theirs too. You pick yours in CUSTOMIZE > IDENTITY > TERRACE CHANT, with a HEAR IT button.

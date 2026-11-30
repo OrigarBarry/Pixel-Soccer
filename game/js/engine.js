@@ -567,7 +567,8 @@ function updateAudio() {
   if (playing && live()) { const d = Math.min(Math.abs(puck.y - GL_TOP), Math.abs(puck.y - GL_BOT)); if (d < 90) near = 0.18 * (1 - d / 90); }
   const level = S.screen === 'menu' ? 0.02 : playing ? 0.03 + (Math.max(S.excite, near)) * 0.13 : S.screen === 'celebrate' ? 0.12 : S.screen === 'replay' ? 0.025 + S.excite * 0.08 : S.screen === 'intermission' ? 0.018 : 0.008;
   const big = S.match && S.match.tourney && S.match.tourney.tier >= 2 ? 1.3 : S.match && S.match.tourney ? 1.12 : 1;   // finals are louder
-  crowdGain.gain.setTargetAtTime(level * big, t, 0.15);
+  const duck = typeof S.boothDuck === 'number' && t < S.boothDuck ? 0.62 : 1;   // (Nov 30) the crowd dips under the commentators
+  crowdGain.gain.setTargetAtTime(level * big * duck, t, duck < 1 ? 0.06 : 0.15);
   crowdFilter.frequency.setTargetAtTime(600 + Math.max(S.excite, near) * 700, t, 0.2);
   let sp = 0;
   if (playing) for (const p of skaters) { if (p.y > camY - 20 && p.y < camY + viewH() + 20) sp += hyp(p.vx, p.vy); }
@@ -582,6 +583,7 @@ function say(lines, prio = 1, chance = 1) {
   if (prio < 2 && S.t - (S.commT || -999) < 300) return;        // don't chatter
   const t = Array.isArray(lines) ? lines[(Math.random() * lines.length) | 0] : lines;
   S.comm = { text: t.toUpperCase(), life: 210, prio }; S.commT = S.t;
+  if (typeof boothSay === 'function') { const who = boothSay(t, prio); if (who) S.comm.who = who; }   // (Nov 30) Deb and Skip speak the big ones (deskaudio.js)
 }
 function drawComm() {
   const cm = S.comm; if (!cm || cm.life <= 0 || S.screen !== 'play') return;
@@ -590,7 +592,8 @@ function drawComm() {
   const lines = []; let cur = '';
   for (const w of cm.text.split(' ')) { const nx = cur ? cur + ' ' + w : w; if (nx.length > maxC && cur) { lines.push(cur); cur = w; } else cur = nx; }
   if (cur) lines.push(cur);
-  const bh = 10 + lines.length * 12, y = (S.botY || HUDH + viewH() - 10) - bh;   // (Nov 22) on the bottom stack (above the coach's tip bar / last-goal strip)
+  const plate = cm.who ? 9 : 0;                                   // (Nov 30) who is calling it, above the line
+  const bh = 10 + plate + lines.length * 12, y = (S.botY || HUDH + viewH() - 10) - bh;   // (Nov 22) on the bottom stack (above the coach's tip bar / last-goal strip)
   S.commTop = y; S.commTopT = S.t; S.botY = y - 4;
   ctx.globalAlpha = Math.min(1, cm.life / 15, (210 - cm.life) / 6 + 0.05);
   ctx.fillStyle = 'rgba(11,14,30,.9)'; ctx.fillRect(x, y, bw, bh);
@@ -598,7 +601,8 @@ function drawComm() {
   // microphone icon
   ctx.fillStyle = '#c9ced8'; ctx.fillRect(x + 9, y + 4, 6, 8); ctx.fillStyle = '#6e7690'; ctx.fillRect(x + 10, y + 6, 4, 1); ctx.fillRect(x + 10, y + 8, 4, 1);
   ctx.fillStyle = '#c9ced8'; ctx.fillRect(x + 11.5, y + 12, 1, 3); ctx.fillRect(x + 9, y + 15, 6, 1);
-  lines.forEach((l, i) => text(l, x + 22, y + 6 + i * 12, '#ffffff', 8, 'left', null));
+  if (plate) text(cm.who, x + 22, y + 5, '#ffd23f', 6, 'left', null);
+  lines.forEach((l, i) => text(l, x + 22, y + 6 + plate + i * 12, '#ffffff', 8, 'left', null));
   ctx.globalAlpha = 1;
 }
 

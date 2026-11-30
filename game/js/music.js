@@ -4,7 +4,7 @@
 //  An original synthesized arcade-rock theme (WebAudio, no samples),
 //  menu blips, volume mixing, and the animated arena behind the main menu.
 // ====================================================================
-const VOL = { master: 0.8, music: 0.7, sfx: 0.9, menuMusic: true, songsOff: [], pump: 1 };
+const VOL = { master: 0.8, music: 0.7, sfx: 0.9, menuMusic: true, songsOff: [], pump: 1, booth: 1 };
 function loadAudioPrefs() { try { const o = JSON.parse(localStorage.getItem('psbk-audio') || '{}'); for (const k in VOL) if (o[k] != null) VOL[k] = o[k]; } catch (e) {} }
 function saveAudioPrefs() { try { localStorage.setItem('psbk-audio', JSON.stringify(VOL)); } catch (e) {} }
 loadAudioPrefs();
