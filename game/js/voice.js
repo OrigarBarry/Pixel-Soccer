@@ -131,3 +131,37 @@ function voiceNoise(t, [, kind, dur], vol) {
   s.connect(f).connect(g).connect(voiceBus); s.start(t, Math.random()); s.stop(t + dur + 0.02);
   return t + dur * 0.85;
 }
+
+// ====================================================================
+//  (Nov 30, Barry) THE KEEPER'S CALL: a short shouted "KEEP-ERS!" as he comes for a cross, in the game's own little
+//  formant voice (voiceVowel / voiceNoise above), higher and rougher than an announcer, a touch different for every
+//  keeper, through the stadium echo. Then, when he plucks it out of the air off his line, the crowd goes "OOOH"
+//  (bigger for a high one, with a cheer if it's the home keeper).
+// ====================================================================
+const KEEPER_CALL = [['n', 'k', 0.045], ['v', 'i', 0.19, 235, 268, 'i'], ['n', 'b', 0.03], ['v', 'er', 0.17, 258, 205], ['n', 'z', 0.09]];
+function keeperShout(g) {
+  if (!S.sound || S.demo || S.fastSim || typeof AC === 'undefined' || !AC || !master) return;
+  try {
+    stingBus();
+    let hsh = 0; for (const ch of String((g && g.pl && g.pl.id) || (g && g.team) || 0)) hsh = (hsh * 31 + ch.charCodeAt(0)) >>> 0;
+    const k = 0.86 + (hsh % 23) / 100;                                             // his own voice
+    const onScreen = typeof camY === 'undefined' || !g || (g.y > camY - 40 && g.y < camY + viewH() + 40);
+    const vol = onScreen ? 0.62 : 0.3;
+    let t = AC.currentTime + 0.02;
+    for (const seg of KEEPER_CALL) {
+      const s2 = seg.slice();
+      if (s2[0] === 'v') { s2[3] *= k; s2[4] *= k; t = voiceVowel(t, s2, vol); } else t = voiceNoise(t, s2, vol * 1.3);
+    }
+  } catch (e) {}
+}
+let lastClaimFx = -999;
+function keeperClaimFx(g, h) {
+  if (!S.sound || S.demo || S.fastSim || typeof AC === 'undefined' || !AC || !master) return;
+  if (S.t - lastClaimFx < 90) return; lastClaimFx = S.t;
+  try {
+    const big = h > 20, home = S.match && (S.match.home ?? 0) === g.team;
+    crowdOoh((big ? 0.75 : 0.5) * SND.stingBig);
+    if (home && typeof sfx !== 'undefined' && sfx.cheer) sfx.cheer(big ? 0.7 : 0.45);
+    if (typeof excite === 'function') excite(big ? 0.35 : 0.2);
+  } catch (e) {}
+}

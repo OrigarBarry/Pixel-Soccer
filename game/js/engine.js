@@ -2963,7 +2963,7 @@ function thinkGoalie(p) {
     const mx = puck.x + puck.vx * tm * 0.97, my = puck.y + puck.vy * tm * 0.97;
     const fwd = (ly - gl) * sgn;
     if (fwd > 0 && fwd < CLAIM.zone + A(p, 'pos') * 1.2 && Math.abs(lx - CX) < SIX_HW + CLAIM.wide && (!puck.lastTouch || puck.lastTouch.team !== t)) {
-      if (!(p.claimT > S.t) && hyp(lx - p.x, ly - p.y) < CLAIM.callD && S.t - (p.callT || -99) > 60) { p.callT = S.t; floaters.push({ x: p.x, y: p.y - 34, text: "KEEPER'S!", life: 36, color: '#ffe9a8' }); }   // (Nov 30) the call: his defenders leave it
+      if (!(p.claimT > S.t) && hyp(lx - p.x, ly - p.y) < CLAIM.callD && S.t - (p.callT || -99) > 60) { p.callT = S.t; floaters.push({ x: p.x, y: p.y - 34, text: "KEEPER'S!", life: 36, color: '#ffe9a8' }); if (typeof keeperShout === 'function') keeperShout(p); }   // (Nov 30) the call, shouted: his defenders leave it
       const mf = (my - gl) * sgn, tx = mf > 2 && mf < CLAIM.zone + 6 ? mx : lx, ty = mf > 2 && mf < CLAIM.zone + 6 ? my : ly;   // meet it in the air if that's inside his range, else under the drop
       p.claimT = S.t + 4; steerTo(p, tx, ty, 1, 2); p.fx = 0; p.fy = sgn; return;
     }
@@ -3910,6 +3910,7 @@ function aerialContact() {
       puck.owner = g; puck.lastTouch = g; g.hold = 55; g.gpT = 0; g.gCharge = null; g.gAim = null; puck.vx = puck.vy = 0;
       puck.passTarget = null; puck.shotTeam = null; puck.shot = null; puck.passed.clear(); g.saveAnim = { kind: 'glove', hi: true, t0: S.t };
       floaters.push({ x: g.x, y: g.y - 40, text: 'CLAIMED!', life: 40, color: '#ffffff' }); sfx.pick();
+      if (offLine && typeof keeperClaimFx === 'function') keeperClaimFx(g, h);   // (Nov 30) plucked out of the air off his line: the crowd goes OOOH
       if (MS && g.pl) { const st = pst(g.pl, g.team); st.claims = (st.claims || 0) + 1; }
     } else {                                                                     // punched away
       const a = attackDir(g.team);
