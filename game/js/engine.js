@@ -27,6 +27,31 @@ const END_DOT_Y = [GL_TOP + 60, GL_BOT - 60], NEU_DOT_Y = [BLUE_TOP + 18.4, BLUE
 const DOT_DX = 80.5, FO_R = 25.3, CC_R = 30, CREASE_R = 17.25;   // faceoff dots off centre, faceoff circle, centre circle, crease
 const SHOT_FULL_FRAMES = 72;
 const BALL_FRIC = 0.983;
+// (Nov 30, Barry: "ball friction is HUGE") GRASS FRICTION. The old model took the same 1.7% off the ball every frame
+// (BALL_FRIC, a puck on ice: quick to lose its pace, then a long slow crawl). A ball rolling on grass loses a little to
+// the grass every frame (roll) plus a little more the faster it goes (drag), so it holds its pace, then grips and stops.
+// Passes reach their man in the same number of frames as before (within 1-4), a hard pass stops in about 2.3 s (was
+// 5.2). Out of the air: a driven ball skids on for a moment (skid frames at reduced roll), a chipped one checks up with
+// backspin, and it settles with a few small hops. Settings > BALL FEEL picks the pitch (or CLASSIC, the old feel).
+const BALL = { pitch: 'grass', model: 'grass', roll: 0.02, drag: 0.01, skidT: 12, skidRoll: 0.45, skidKeep: 0.9, checkKeep: 0.5, hop: 0.7 };
+const BALL_PITCH = {
+  grass:   { name: 'GRASS', desc: 'A good grass pitch: the ball holds its pace, then grips and stops.', model: 'grass', roll: 0.02, drag: 0.01 },
+  fast:    { name: 'FAST PITCH', desc: 'Short, dry grass: the ball runs on further and skips off the turf.', model: 'grass', roll: 0.014, drag: 0.008 },
+  heavy:   { name: 'HEAVY PITCH', desc: 'Long grass after rain: the ball slows quickly and passes need weight.', model: 'grass', roll: 0.03, drag: 0.013 },
+  classic: { name: 'CLASSIC', desc: 'The old feel: the same share of speed lost every frame (a long slow roll).', model: 'classic', roll: 0.02, drag: 0.01 },
+};
+// the ball's ground speed after one frame, as a factor of its speed now (sp = its speed)
+function ballRollF(sp) {
+  if (BALL.model === 'classic') return BALL_FRIC;
+  if (sp <= 0) return 0;
+  const k = puck.skid > 0 ? BALL.skidRoll : 1;
+  return Math.max(0, sp - (BALL.roll + BALL.drag * sp) * k) / sp;
+}
+// the same for a path worked out ahead of time (no skid)
+const ballRollAt = sp => BALL.model === 'classic' ? BALL_FRIC : sp <= 0 ? 0 : Math.max(0, sp - (BALL.roll + BALL.drag * sp)) / sp;
+function ballPitch(key) { const P = BALL_PITCH[key] || BALL_PITCH.grass; Object.assign(BALL, { pitch: BALL_PITCH[key] ? key : 'grass', model: P.model, roll: P.roll, drag: P.drag }); }
+(function ballFeelLoad() { try { const v = JSON.parse(localStorage.getItem('psph-ballfeel') || '{}'); if (v.pitch) ballPitch(v.pitch); for (const k of ['roll', 'drag', 'skidKeep', 'checkKeep']) if (typeof v[k] === 'number') BALL[k] = v[k]; } catch (e) {} })();
+function ballFeelSave() { try { localStorage.setItem('psph-ballfeel', JSON.stringify({ pitch: BALL.pitch, roll: BALL.roll, drag: BALL.drag, skidKeep: BALL.skidKeep, checkKeep: BALL.checkKeep })); } catch (e) {} }
 // SOCCER: THE BALL IN THE AIR. puck.h = height (world units; a player's head is about 21), puck.vh = climb per frame
 const AIR = { grav: 0.16, fric: 0.996, bar: 19, foot: 5, headLo: 11, headHi: 27, keeperReach: 15, bounce: 0.38, aiCross: 0.05, aiCrossPressed: 0.14 };      // SOCCER: rolling friction per frame (the puck glided at 0.986)
 const halfName = n => n >= 4 ? 'EXTRA TIME' : n >= 3 ? '2ND' : '1ST';   // SOCCER: periods 2 and 3 are the two halves
@@ -1727,6 +1752,7 @@ function releasePuck(p, vx, vy, blockFrames) {
   puck.cutTried = null; puck.deliberate = null;          // set again by a shot / pass / clear right after this
   puck.owner = null; puck.vx = vx; puck.vy = vy; puck.oneTimer = false; puck.shot = null; puck.air = false; puck.passFrom = null; puck.h = 0; puck.vh = 0;
   puck.lastTouch = p; p.block = blockFrames; puck.passed.clear(); puck.iceTeam = null; p.dkPrep = null;
+  puck.spin = null; puck.bounced = false; puck.skid = 0;   // (Nov 30) fresh off the boot: no spin, no skid yet (loftBall sets the spin)
 }
 const ownHalf = p => isUp(p.team) ? p.y > CY + 2 : p.y < CY - 2;
 
@@ -2340,7 +2366,7 @@ function thinkHuman(p) {
         const mateThatWay = m && ((m.x - p.x) * ax + (m.y - p.y) * ay) / ((dist(p, m) || 1) * am) > 0.88;
         if (!mateThatWay) rimmed = rimPuck(p, 0.4 + pw * 0.6, { x: ax, y: ay }, true);
       }
-      if (!rimmed) pass(p, pw, aim);
+      if (!rimmed && pass(p, pw, aim) !== false && !puck.owner) humanBend(p, 0.55, 0.55);   // (Nov 30) hold a direction well across your pass and it curls (a gentler bend than a shot)
     }
   }
   if (pokePressed && !hasPuck(p) && !pen) slideTackle(p);   // SOCCER: the instant-poke key is the SLIDE TACKLE
@@ -3037,6 +3063,14 @@ function goalieFetch(p) {
   // on the power play he goes for any clear he can reach first; at even strength (or killing a penalty) for icings and
   // dump-ins that are on their way behind his net / to the goal line (he plays it before their forward gets there)
   const pp = typeof shortHanded === 'function' && shortHanded(1 - t);
+  // (Nov 30) a dead or slow ball inside his own keeper box is always his: nobody else may come in for it (keeperBoxBlock),
+  // and on grass a ball can now stop there (on the old ice-like friction it always rolled on through)
+  if (S.phase === 'live' && !puck.owner && !puck.inNet && !S.so && p.stun <= 0 && p.down <= 0 && p.gLunge <= 0 && !p.kUp && puck.h <= AIR.foot
+      && hyp(puck.vx, puck.vy) < 1.0 && Math.abs(puck.x - CX) <= SIX_HW + 4 && (puck.y - gl) * sgn >= -4 && (puck.y - gl) * sgn <= SIX_D + 4) {
+    p.fetch = { x: puck.x, y: puck.y }; p.roam = true; steerTo(p, puck.x, puck.y, 1, 3);
+    const d = hyp(puck.x - p.x, puck.y - p.y) || 1; p.fx = (puck.x - p.x) / d; p.fy = (puck.y - p.y) / d;
+    return true;
+  }
   if (!ok) { if (p.fetch) { p.fetch = null; p.roam = true; } return false; }
   const vy = puck.vy * sgn;                                    // < 0: heading toward our goal line
   if (!p.fetch && (vy > -0.6 || (puck.y - gl) * sgn > 330)) return false;
@@ -3044,7 +3078,7 @@ function goalieFetch(p) {
   const spd = Math.max(0.5, speedOf(p)), opps = teamSkaters(1 - t).filter(o => o.stun <= 0);
   let tgt = null;
   for (let k = 4, x = puck.x, y = puck.y, vx = puck.vx, vyy = puck.vy; k <= 150; k += 4) {
-    for (let j = 0; j < 4; j++) { x += vx; y += vyy; vx *= BALL_FRIC; vyy *= BALL_FRIC; }
+    for (let j = 0; j < 4; j++) { x += vx; y += vyy; const f = ballRollAt(hyp(vx, vyy)); vx *= f; vyy *= f; }
     const dep = (y - gl) * sgn;
     if (Math.abs(x - CX) > FETCH.box || dep < -FETCH.behind || dep > (pp ? FETCH.front : 6)) continue;
     const tg = dist(p, { x, y }) / spd;
@@ -3895,7 +3929,7 @@ function updatePuck() {
   }
   if (puck.rim && (puck.owner || puck.shot || hyp(puck.vx, puck.vy) < RIM.minSp || S.t - puck.rim.t > RIM.life || S.phase !== 'live')) puck.rim = null;
   if (sp > 4) puck.trail.push({ x: puck.x, y: puck.y, life: 10 });
-  { const f = puck.h > 0 ? AIR.fric : BALL_FRIC; puck.vx *= f; puck.vy *= f; }   // SOCCER: grass slows it more than ice did (and the air hardly at all)
+  { const f = puck.h > 0 ? AIR.fric : ballRollF(hyp(puck.vx, puck.vy)); puck.vx *= f; puck.vy *= f; if (puck.skid > 0 && puck.h <= 0) puck.skid--; }   // SOCCER: grass (ballRollF), the air hardly at all
   if (hyp(puck.vx, puck.vy) < 0.03) { puck.vx = puck.vy = 0; }
   if (puck.passTarget && hyp(puck.vx, puck.vy) < 1.3) puck.passTarget = null;
 }
@@ -3994,21 +4028,28 @@ function curveTick() {
     sh.cat = off < GOAL_HW - 1 ? 'net' : off < GOAL_HW + 1.5 ? 'post' : 'wide';
   }
 }
-function humanBend(p) {   // after a kick of yours: the direction held across it becomes bend
+function humanBend(p, gain = 1, minAcross = 0.3) {   // after a kick of yours: the direction held across it becomes bend
   if (cpuT(p.team) || puck.owner === p) return;
   const ix = p.inx || 0, iy = p.iny || 0, sp = hyp(puck.vx, puck.vy) || 1;
   if (!ix && !iy) return;
   const across = (puck.vx * iy - puck.vy * ix) / sp;                          // + = bend to the right of the ball's path
-  if (Math.abs(across) < 0.3) return;
-  puck.curve = clamp(across, -1, 1) * 0.011 * (0.6 + (A(p, 'acc') + A(p, 'fo')) * 0.04);   // (the SP set-piece rating bends it most)
+  if (Math.abs(across) < minAcross) return;
+  puck.curve = clamp(across, -1, 1) * 0.011 * gain * (0.6 + (A(p, 'acc') + A(p, 'fo')) * 0.04);   // (the SP set-piece rating bends it most)
 }
 // ---------- SOCCER: THE AERIAL GAME
 function airTick() {
   puck.vh -= AIR.grav; puck.h += puck.vh;
   if (puck.h <= 0) {
     puck.h = 0;
-    if (puck.vh < -1.3) { puck.vh = -puck.vh * AIR.bounce; puck.vx *= 0.8; puck.vy *= 0.8; if (!S.fastSim) sfx.stick(); }   // a bounce
-    else puck.vh = 0;
+    if (BALL.model === 'classic') {
+      if (puck.vh < -1.3) { puck.vh = -puck.vh * AIR.bounce; puck.vx *= 0.8; puck.vy *= 0.8; if (!S.fastSim) sfx.stick(); }   // a bounce
+      else puck.vh = 0;
+    } else if (puck.vh < -BALL.hop) {   // (Nov 30) a bounce: a chip checks up (backspin), a driven ball skids on; then smaller hops
+      const first = !puck.bounced, keep = first ? (puck.spin === 'back' ? BALL.checkKeep : BALL.skidKeep) : 0.94;
+      if (puck.vh < -1.3 && !S.fastSim) sfx.stick();
+      puck.vh = -puck.vh * AIR.bounce; puck.vx *= keep; puck.vy *= keep; puck.bounced = true;
+      if (first && puck.spin !== 'back') puck.skid = BALL.skidT;
+    } else puck.vh = 0;
   }
   puck.air = puck.h > AIR.bar;                     // over the bar: it sails over the goal (and the keeper's net) untouched
 }
@@ -4019,6 +4060,7 @@ function loftBall(p, tx, ty, hang, target, isThrow) {
   const v = Math.min(8.5, d * (1 - AIR.fric) / (1 - Math.pow(AIR.fric, T)));   // (air drag over the flight: it lands where aimed)
   releasePuck(p, (tx - puck.x) / d * v, (ty - puck.y) / d * v, 14);
   puck.h = 0.5; puck.vh = AIR.grav * T / 2; puck.loftT = S.t; puck.lastTouch = p;
+  puck.spin = T >= 38 ? 'back' : 'top'; puck.bounced = false; puck.skid = 0;   // (Nov 30) a high chip has backspin and checks up; a driven ball skids
   puck.passTarget = target || null; puck.passFrom = p; puck.passT = S.t; puck.passD = d;
   p.charge = -1; sfx.pass(); if (!isThrow) sfx.bootKick(bootCutOf(p), 0.35); else p.throwT = 14;   // (Nov 30) a throw-in: arms over the head (sprites)
 }

@@ -2,6 +2,17 @@
 
 The two reports below were written before this repository existed and were first kept in the Claude project (claude/pixel-soccer-nightly.md). From 25 Nov 2026 the nightly run writes here.
 
+## 30 Nov 2026, night (Pixel Soccer project chat, not a nightly run): the ball rolls like it's on grass
+
+**Short version:** the ball used to lose the same share of its speed every moment, which is how a puck slides on ice: quick passes faded fast, then the ball crept along for seconds. Now it rolls like a ball on grass: it holds its pace, then grips and stops. Passes still reach their man in the same time and roll about as far, but a hard pass now stops in about 2.5 seconds instead of 5.
+- **Landings:** a driven ball skids on when it lands; a high chip checks up with backspin and stops within a few yards; small hops before it settles.
+- **Curled passes:** hold a direction well across your pass (like bending a shot) and it curls. Straight passes are unchanged.
+- **Settings > BALL FEEL:** pick the pitch: GRASS (the new default), FAST PITCH (short dry grass, the ball runs on), HEAVY PITCH (long wet grass, passes need weight) or CLASSIC (the old feel). Sliders fine-tune it, and the page tells you in yards and seconds what a pass does. Saved on this device. [The BALL FEEL page](nightly/2026-11-30/ball-feel.png).
+- **Fixed on the way:** on grass a ball could now stop dead inside a keeper box, where only the keeper may go, and the keeper didn't come for a ball that wasn't rolling towards his goal (one test match had the ball sit there for most of a half). Keepers now always collect a dead ball in their own box.
+- Tested: rolling distances on all four pitches, chips and driven balls landing, curled passes, about 60 computer matches across the pitches (goals 4 to 6 a match, same as before; the ball never stuck after the fix), zero page errors.
+- Page versions: built on the other chat's **1796081424-47bc** (aimed throw-ins, set pieces), published **1796082367-afe8**. To roll back just this, republish 1796081424-47bc, or simply pick CLASSIC in BALL FEEL.
+- For the developer chat: notes/conversion-notes.md, Round 20.
+
 ## 30 Nov 2026, night (Pixel Soccer project chat, not a nightly run): set pieces, part 2
 
 **Short version:** Barry said yes to all three set-piece ideas; all built, published and tested (zero errors).

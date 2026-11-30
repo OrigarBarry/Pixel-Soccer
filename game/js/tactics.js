@@ -1010,7 +1010,7 @@ function puckPath() {
   for (let k = 1; k <= 150; k++) {
     q.x += q.vx; q.y += q.vy;
     constrain(q, PUCK_R, rim ? 0 : 0.62); if (rim && typeof rimHug === 'function') rimHug(q);
-    q.vx *= 0.986; q.vy *= 0.986;
+    { const f = typeof ballRollAt === 'function' ? ballRollAt(hyp(q.vx, q.vy)) : 0.983; q.vx *= f; q.vy *= f; }   // (Nov 30) the ball's own friction (was a hockey leftover, 0.986)
     if (k % 2 === 0) pts.push({ x: q.x, y: q.y, k });
     if (hyp(q.vx, q.vy) < 0.08) break;
   }

@@ -479,6 +479,41 @@ function gkFeelPanel() {
   };
   draw(); return box;
 }
+// ---------- BALL FEEL (Nov 30, Barry: "ball friction is HUGE"): the pitch the ball rolls on, saved on this device.
+// A preset sets the grass; the sliders fine-tune it; the numbers underneath say what it means for a pass.
+const BALLFEEL = [
+  ['roll', 'GRASS GRIP', 'How much the grass slows the ball every moment. More = it stops sooner.', 0.005, 0.05, 0.001],
+  ['drag', 'SPEED LOSS', 'Extra slowing the faster it goes. More = hard passes and shots lose their pace sooner.', 0, 0.025, 0.0005],
+  ['skidKeep', 'SKID ON LANDING', 'How much pace a driven ball keeps when it lands (it skids on). 1 = all of it.', 0.6, 1, 0.01],
+  ['checkKeep', 'CHIP CHECKS UP', 'How much pace a high chip keeps when it lands (backspin). Lower = it stops dead.', 0.3, 1, 0.01],
+];
+function ballFeelPanel() {
+  const box = h('div', { class: 'panel gkfeel' });
+  const yd = u => (u / 12.5).toFixed(0);                                   // 12.5 pitch units to the yard
+  const roll = v0 => { let x = 0, t = 0, v = v0; while (v > 0.03 && t < 3000) { x += v; v *= ballRollAt(v); t++; } return [x, t / 60]; };
+  const draw = () => {
+    box.innerHTML = '';
+    box.appendChild(h('h3', { style: { marginTop: 0 } }, 'BALL FEEL'));
+    box.appendChild(h('div', { class: 'hint' }, 'The pitch the ball rolls on. Pick one, play a game, and see how it feels. Saved on this device; it changes every match you play here.'));
+    box.appendChild(h('div', { class: 'row', style: { justifyContent: 'flex-start', gap: '4px', margin: '6px 0' } }, Object.entries(BALL_PITCH).map(([k, P]) =>
+      h('button', { class: 'small' + (BALL.pitch === k ? ' sel' : ''), title: P.desc, onclick: () => { ballPitch(k); ballFeelSave(); draw(); } }, P.name))));
+    box.appendChild(h('div', { class: 'muted', style: { fontSize: 'calc(7px * var(--ts, 1.2))', margin: '0 0 6px' } }, (BALL_PITCH[BALL.pitch] || BALL_PITCH.grass).desc));
+    const facts = h('div', { class: 'sub', style: { margin: '6px 0' } });
+    const showFacts = () => { const [p1, t1] = roll(5), [p2, t2] = roll(7.2), [p3, t3] = roll(2.5);
+      facts.textContent = `A firm pass rolls ${yd(p1)} yards and stops after ${t1.toFixed(1)} s · a hard pass ${yd(p2)} yards (${t2.toFixed(1)} s) · a soft touch ${yd(p3)} yards (${t3.toFixed(1)} s). The pitch is 40 yards long.`; };
+    if (BALL.model !== 'classic') for (const [key, label, tip, lo, hi, step] of BALLFEEL) {
+      const show = v => (+v).toFixed(step < 0.01 ? 3 : 2);
+      const out = h('span', { class: 'gold', style: { width: '4.4em', flex: '0 0 auto', display: 'inline-block', textAlign: 'right' } }, show(BALL[key]));
+      const inp = h('input', { type: 'range', min: lo, max: hi, step, value: BALL[key], title: tip, style: { flex: 1, maxWidth: '240px', minWidth: '90px' }, oninput: () => { BALL[key] = +inp.value; out.textContent = show(+inp.value); ballFeelSave(); showFacts(); } });
+      box.appendChild(h('div', { class: 'gkitem' }, h('div', { class: 'optrow', title: tip }, h('span', { class: 'optlab' }, label), inp, out),
+        h('div', { class: 'muted gktip', style: { fontSize: 'calc(6.5px * var(--ts, 1.2))', margin: '-2px 0 6px' } }, tip)));
+    }
+    showFacts(); box.appendChild(facts);
+    box.appendChild(h('div', { class: 'hint' }, 'Also new: hold a direction well across a pass (as you would for a bent shot) and the pass curls.'));
+    box.appendChild(h('button', { class: 'small', onclick: () => { ballPitch(BALL.pitch); BALL.skidKeep = 0.9; BALL.checkKeep = 0.5; ballFeelSave(); draw(); toast('Ball feel reset'); } }, '↺ RESET THIS PITCH'));
+  };
+  draw(); return box;
+}
 // a fullscreen switch for menus (the label follows the real state, whichever way it was changed)
 function fsBtn(cls, short) {
   const lab = () => short ? (document.fullscreenElement ? '⤡ EXIT FULL' : '⤢ FULL') : document.fullscreenElement ? '⤡ EXIT FULLSCREEN' : '⤢ FULLSCREEN';
@@ -543,6 +578,7 @@ function scrSettings(back) {
       ) },
     { label: 'SONGS', el: () => h('div', { class: 'panel' }, h('h3', { style: { marginTop: 0 } }, 'SONGS'), h('div', { class: 'hint' }, 'Untick a song to drop it from the rotation. Menu songs shuffle every two minutes; the pump-up songs play at stoppages and between halves.'),
       songsPanel()) },
+    { label: 'BALL FEEL', el: () => h('div', { class: 'setgrid' }, h('div', { class: 'setcol' }, ballFeelPanel())) },
     { label: 'KEEPER FEEL', el: () => h('div', { class: 'setgrid' }, h('div', { class: 'setcol' }, gkFeelPanel())) },
     (typeof DBG !== 'undefined' || typeof DEVLOG !== 'undefined') ? { label: 'DEBUG', el: () => h('div', { class: 'setgrid' }, h('div', { class: 'setcol' },
     typeof DBG !== 'undefined' ? h('div', { class: 'panel' }, h('h3', { style: { marginTop: 0 } }, 'DEBUG'), h('div', { class: 'sub' }, 'Test tools: balance tuning, player and team editing, test scenarios, franchise testing, unlocks and diagnostics.'), h('button', { class: 'primary', onclick: () => dbgOpen() }, '\uE002 OPEN DEBUG MENU ▶')) : null,
