@@ -152,6 +152,8 @@ Barry's answers (Nov 30): pitch 40 x 30 yards; one keeper box wrapping the goal 
 
 - **Boot reveal** (Barry, Nov 30, version 1796075638-ac8c). bootReveal(cos) in gear.js: earning boot_sock or boot_street (qpCheckUnlocks) opens a pop-up instead of the toast: "NEW BOOTS UNLOCKED", the pair close up on grass (drawFigureOn at scale 7, showcase colours in BOOT_SHOW), they drop in and stamp tap, tap, BOOM with the style's kick sound and a small cheer, then HEAR THEM / NICE! and where to put them on (MY TEAM > GEAR > BOOT STYLE). Two at once are queued. Picking a boot style or boot colour on the gear screen plays that style's kick (bootTryOn). The hub's GEAR tile now says "Boots, keeper shirts, extras".
 
+- **Side-on run** (Nov 30, version 1796075763-672f; my suggestion, Barry said go ahead). footwork() returns side = ±1 when he runs mostly across the screen (p._sideOn: on above 0.82 of his speed sideways, off below 0.7, over 0.8 speed): legs together under him (x -3 and 0), striding forward and back along the run (2-4 px), both boots pointing the way he runs (legs entries take an optional third value, the toe direction), the far leg drawn first; he leans 1 px into the run and the arms pump, the lead arm and the trailing arm on their own sides (never across the chest). The torso and head stay the three-quarter front view: a true profile body is a bigger art job.
+
 ## Known leftovers / ideas
 The live to-do list is NIGHTLY-LIST.md in the Pixel-Soccer repo. Background:
 - Goal rate about 4–5 a match: Barry is happy with it (24 Nov). Levers if that changes: GK_REACH (1.9), GK.chal (26), ADDED.

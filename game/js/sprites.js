@@ -173,8 +173,8 @@ const LW = 3;   // SOCCER: leg width (slim), boots one wider
 function drawLegsKit(C, G, LK, legs, sockOver) {
   const sk = G ? gearCol(G, 'skates', C) : '#1d1f27', K = sockKit(C, G), sc = sockOver || K.col;
   const stripe = G ? gearCol(G, 'stick', C) : '#eef1f6', tape = G ? gearCol(G, 'tape', C) : null, pad = G ? gearCol(G, 'pads', C) : '#f2f2f2';
-  legs.forEach(([lx, up], li) => {
-    const toe = li === 0 ? -1 : 1;   // the toes point a little outward (left boot left, right boot right)
+  legs.forEach(([lx, up, toeIn], li) => {
+    const toe = toeIn || (li === 0 ? -1 : 1);   // the toes point a little outward (left boot left, right boot right); side-on, both point the way he runs
     if (K.so === 'high') { ctx.fillStyle = sc; px(lx, -8 - up, LW, 6); ctx.fillStyle = K.band; px(lx, -8 - up, LW, 1); }      // over the knee
     else {
       ctx.fillStyle = skinOf(LK); px(lx, -8 - up, LW, 2);                                                                      // knee
@@ -326,6 +326,22 @@ function footwork(p, geo, sp) {
     return { legs: L, bob: 1 };
   }
   if (sp <= 0.3) return { legs: L, bob: 0 };
+  // (Nov 30) SIDE-ON: running mostly across the screen, he turns side-on: legs together under him, striding forward
+  // and back along the run (longer strides than the front view), both boots pointing the way he's going
+  { const hx = Math.abs(p.vx || 0) / sp; p._sideOn = sp > 0.8 && (p._sideOn ? hx > 0.7 : hx > 0.82); }   // (a little hysteresis: no flicker on a diagonal)
+  if (p._sideOn) {
+    const dir = p.vx > 0 ? 1 : -1, sb = [-3, 0], strideS = 2 + 2 * Math.min(1, f), ampS = FOOT.lift + FOOT.liftK * Math.min(1, f), TAU = Math.PI * 2;
+    const out = [];
+    for (let i = 0; i < 2; i++) {
+      const ph = (((p.anim || 0) + i * Math.PI) % TAU + TAU) % TAU;
+      let rel, lift = 0;
+      if (ph < Math.PI) { rel = 2 * ph / Math.PI - 1; lift = Math.sin(ph) * ampS; } else rel = 1 - 2 * (ph - Math.PI) / Math.PI;
+      out.push([sb[i] + Math.round(dir * strideS * rel), Math.round(lift), dir]);
+    }
+    const near = dir > 0 ? 1 : 0;                                  // draw the far leg first, the near leg over it
+    if (near === 0) out.reverse();
+    return { legs: out, bob: f > 0.4 && Math.abs(Math.sin(p.anim || 0)) > 0.85 ? 1 : 0, side: dir };
+  }
   const mx = (p.vx || 0) / sp, my = (p.vy || 0) / sp, stride = FOOT.stride + FOOT.strideK * Math.min(1, f), amp = FOOT.lift + FOOT.liftK * Math.min(1, f), TAU = Math.PI * 2;
   for (let i = 0; i < 2; i++) {
     const ph = (((p.anim || 0) + i * Math.PI) % TAU + TAU) % TAU;
@@ -372,9 +388,14 @@ function drawSkaterBody(p, K) {   // K: a keeper's kit ({ C, glove, hands }): th
   const FW = footwork(p, geo, sp);                         // (Nov 30) the run cycle, the kick and the foot tells
   drawLegsKit(C, G, LK, FW.legs);   // slim legs, 3 wide: x -4..-2 and 1..3 at rest
   if (FW.bob || FW.lean) ctx.translate(FW.lean || 0, -FW.bob);                   // up in the air mid-stride (or sunk low, planting for a tackle)
+  if (FW.side) ln += FW.side;                                                     // (Nov 30) side-on: leaning into the run
   drawShortsKit(C, G);
   // SOCCER: no stick in his hands: arms swing as he runs, and go out for balance as he winds up a kick
   let armHands = K && K.hands ? K.hands(ln) : geo && geo.wind > 0.3 ? [{ x: -12 + ln, y: -17 }, { x: 11 + ln, y: -16 }] : [{ x: -9 + ln, y: -13 + la }, { x: 8 + ln, y: -13 - la }];
+  if (FW.side && !(K && K.hands) && !(geo && geo.wind > 0.3)) {                   // side-on: the arms pump forward and back, opposite the legs
+    const sw = Math.sin(p.anim || 0), d = FW.side;
+    armHands = [{ x: d * Math.round(8 + 3 * sw) + ln, y: -14 - Math.round(2 * sw) }, { x: -d * Math.round(8 - 3 * sw) + ln, y: -14 + Math.round(2 * sw) }];   // lead arm and trailing arm, never across the chest
+  }
   const celeb = !fighting && p.celebT > 0 && typeof drawCelebrationPose === 'function';
   if (fighting) {           // no gloves, no stick: one fist balled in his jersey, the other cocked or flying
     const d = (p.fx || 0) >= 0 ? 1 : -1, pose = p.fightPose || 'grab', w = Math.sin((S.t || 0) * 0.3);
