@@ -19,14 +19,14 @@ The nightly run takes the top unticked item under "Next up". Barry and his chats
   - [x] **First touch:** take a pass in your stride by holding a direction (30 Nov, 1796077618-a2c4).
   - [x] **Crowd and chants:** OLE! on passing moves, the thunder clap for home corners, football shouts (30 Nov, 1796077429-f169); **every club has its own sung chant** (8 original tunes), fans pick theirs in CUSTOMIZE > IDENTITY > TERRACE CHANT (30 Nov evening, 1796079934-20f4).
   - [x] **Set pieces:** you aim your own corners and free kicks (near post / far post / penalty spot, or SHOOT from a close free kick), a teammate attacks the spot, and a two-man wall lines up for close free kicks (30 Nov evening, 1796079934-20f4).
+  - [x] **Set pieces, part 2** (Barry, 30 Nov evening, 1796081424-47bc): **aimed throw-ins** (down the line / infield / back, and a long throw into the box near their goal; thrown from over the head, no kick); **the computer shows its target** (a red ring and label: SHOT!, NEAR POST, FAR POST, MIDDLE, KEEPER UP!) for about half a second before its corners and free kicks; **Set-Piece Training** in Challenges & Drills > Shooting (5 free kicks, 5 corners, medals at 2 / 4 / 6 goals); and a **fix**: free kicks after a foul now get the wall and your aiming menu too (before, only out-of-play restarts did).
   - [ ] **Ball physics:** still open. Ideas: a bouncing ball that skids and checks up on the grass, spin that curls a pass, headers and volleys off a bounce, the ball slowing more in a wet-weather match. Friction 0.983 is agreed with Barry: don't change it without asking.
 
 ## Ask Barry first
-- **Free-kick practice:** a "training ground" mode to practise aiming free kicks and corners against a wall and keeper. (Idea from the 30 Nov evening chat.)
-- **Aimed throw-ins:** pick a target for throw-ins the way you do for corners.
-- **Computer set pieces shown:** let the player see the computer's chosen target ring a moment before it delivers, so defenders can react.
+(Nothing waiting. Barry said yes to all three set-piece ideas on 30 Nov; see below.)
 
 ## Barry's decisions
+- 30 Nov 2026: **Yes to all three set-piece ideas:** aimed throw-ins, the computer showing its set-piece target for a moment, and a training ground for free kicks and corners. All done (1796081424-47bc).
 - 30 Nov 2026: **Broadcast desk port:** the same new co-hosts as hockey; **Deb and Skip** are soccer's match commentators (hockey uses Kenji and Marcus); the show stays **BALL TALK LIVE**; add Bone reacting to your new kit, a Golden Boot race segment, and jokes about the referee setting.
 - 30 Nov 2026: **Club chants:** each club's fans sing their own short chant with its own melody; a franchise's fans pick theirs. **Set pieces you control:** aim corners and free kicks near post / far post / short (penalty spot). Both done (1796079934-20f4).
 - 30 Nov 2026: **Boot styles are cosmetic only**, each with its own kick sound; Claude picked the unlocks (Sock boot 15 Quick Play wins, Street 3 Daily wins) and colours. A boot reveal pop-up on unlock. **Keeper's shout** as a real voice plus a crowd ooh. Done.

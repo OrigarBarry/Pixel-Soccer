@@ -610,7 +610,7 @@ function drawComm() {
 //  GAME FLOW
 // ====================================================================
 function resetPlayerState(p) {
-  Object.assign(p, { _cutFor:undefined, ftT:-99, spRun:null, wall:null, windUp:null, dkPrep:null, hop:0, kickFT:0, dkOff:0, dkTarget:0, side:1, dkMove:null, dkHead:null, dkCd:0, dkSpam:0, dkAi:0, dkVuln:0, dkFake:0, sprint:false, gCharge:null, gpT:0, covering:0, roam:false, fetch:null, fetched:false, bite:null, gAim:null,
+  Object.assign(p, { _cutFor:undefined, ftT:-99, spRun:null, wall:null, windUp:null, dkPrep:null, hop:0, kickFT:0, throwT:0, dkOff:0, dkTarget:0, side:1, dkMove:null, dkHead:null, dkCd:0, dkSpam:0, dkAi:0, dkVuln:0, dkFake:0, sprint:false, gCharge:null, gpT:0, covering:0, roam:false, fetch:null, fetched:false, bite:null, gAim:null,
     recvT:-99, gLunge:0, down:0, stunType:null, rebT:-99, vx:0, vy:0, inx:0, iny:0, stun:0, slow:0, cd:0, lunge:0, poke:0, block:0, hold:0, charge:-1,
     fx:0, fy:attackDir(p.team), checkTarget:null, aim:null, foSwipe:0 });
 }
@@ -688,6 +688,7 @@ function kickOff() {
     puck.owner = tk; puck.lastTouch = tk; tk.vx = tk.vy = 0;
     tk.restart = S.fo.free ? { kind: 'free', t: S.t, x: tk.x, y: tk.y } : null;   // a free kick is taken from the spot
     if (kt === 0 && !S.autoAI) setCtrl(tk, true);
+    if (S.fo.free) setPieceDress(tk, 'free', kt, puck.x, puck.y);                // (Nov 30) the wall and your aiming menu for a foul's free kick
   }
   if (!S.demo) whistleTone(0.22, 3150); else sfx.whistle(false);
 }
@@ -977,7 +978,14 @@ function setupRestart(kind, team, x, y) {
   resetPuck(x, y); puck.owner = taker; puck.lastTouch = taker;
   taker.restart = { kind, t: S.t, x: taker.x, y: taker.y };
   if (kind === 'corner' && typeof keeperUpCheck === 'function' && keeperUpCheck(team) && team === 0 && !S.autoAI) floaters.push({ x: taker.x, y: taker.y - 60, text: 'YOUR KEEPER IS COMING UP: WAIT FOR HIM!', life: 150, color: '#ffd23f' });
-  // (Nov 30) THE WALL: a free kick within shooting range, and two defenders line up between the ball and the goal
+  setPieceDress(taker, kind, team, x, y);
+  sfx.pass && (S.restartT = S.t);
+}
+// (Nov 30) a corner, free kick or throw-in is ready: the wall, the other side backing off, and your aiming menu.
+// Restarts from setupRestart and free kicks after a foul (kickOff) both come through here.
+function setPieceDress(taker, kind, team, x, y) {
+  const up = attackDir(team);
+  // THE WALL: a free kick within shooting range, and two defenders line up between the ball and the goal
   for (const o of players) o.wall = null;
   if (kind === 'free') {
     const gy = oppGoalY(team), dG = hyp(CX - x, gy - y);
@@ -994,7 +1002,6 @@ function setupRestart(kind, team, x, y) {
     const menu = setPieceMenu(taker, kind);                                         // (Nov 30) you pick where it goes
     if (menu) { taker.restart.menu = menu; taker.restart.sel = menu.def; }
     else if (kind !== 'throw') floaters.push({ x: taker.x, y: taker.y - 44, text: 'LOFT = CROSS · HOLD ACROSS = BEND', life: 110, color: '#ffd23f' }); }
-  sfx.pass && (S.restartT = S.t);
 }
 // the taker is rooted to the spot until he plays it; the computer plays it quickly, you get a few seconds
 function restartTick() {
@@ -1005,18 +1012,13 @@ function restartTick() {
     if (puck.owner !== p || S.phase !== 'live') { p.restart = null; continue; }
     p.x = p.restart.x; p.y = p.restart.y; p.vx = p.vy = 0;
     const human = p === ctrl && !S.autoAI, wait = S.t - p.restart.t;
+    if (p.restart.kind === 'throw') { puck.x = p.x; puck.y = p.y + 1; puck.h = 16; puck.vh = 0; }       // (Nov 30) held over his head for the throw
     if (p.restart.kind === 'corner' && typeof keeperUpWait === 'function' && keeperUpWait(p.team, wait)) {   // SOCCER: waiting for the keeper to come up
       for (const o of teamSkaters(1 - p.team)) { const d = hyp(o.x - p.x, o.y - p.y); if (d < 30) { const k = 30 / (d || 1); o.x = clamp(p.x + (o.x - p.x) * k, TL_L + 4, TL_R - 4); o.y = clamp(p.y + (o.y - p.y) * k, GL_TOP + 4, GL_BOT - 4); } }   // (they keep their distance)
       if (!human) continue;
     }
-    if (!human && wait > 30 && (p.restart.kind === 'corner' || p.restart.kind === 'free')) {
-      const r = p.restart, gy = oppGoalY(p.team), dG = hyp(CX - p.x, gy - p.y);
-      const box = teamSkaters(p.team).filter(m => m !== p && m.stun <= 0 && Math.abs(m.x - CX) < PEN_HW && Math.abs(m.y - gy) < PEN_D + 10);
-      if (r.kind === 'free' && dG < 150 && Math.abs(p.x - CX) < PEN_HW && Math.random() < 0.6) { p.restart = null; p.fx = (CX - p.x) / dG; p.fy = (gy - p.y) / dG; shoot(p, 0.85); puck.curve = (Math.random() < 0.5 ? -1 : 1) * rand(0.006, 0.012); floaters.push({ x: p.x, y: p.y - 30, text: 'FREE KICK!', life: 34, color: '#ffd23f' }); continue; }
-      const kup = r.kind === 'corner' && typeof keeperUpTarget === 'function' ? keeperUpTarget(p.team) : null;
-      if (kup) { p.restart = null; crossTo(p, kup); puck.curve = (p.x < CX ? 1 : -1) * attackDir(p.team) * -0.004; continue; }
-      if (box.length && (r.kind === 'corner' || dG < 220)) { p.restart = null; crossTo(p, box[(Math.random() * box.length) | 0]); puck.curve = (p.x < CX ? 1 : -1) * attackDir(p.team) * -0.004; continue; }
-    }
+    if (!human && p.restart.plan) { if (S.t >= p.restart.plan.at) cpuSetPieceGo(p); continue; }   // (Nov 30) showing where it's going
+    if (!human && wait > 30 && (p.restart.kind === 'corner' || p.restart.kind === 'free') && cpuSetPiecePlan(p)) continue;
     if (wait > (human ? 60 * 5 : 40 + (Math.random() * 30 | 0))) {
       const r = p.restart; p.restart = null;
       if (pass(p) === false || puck.owner === p) {                         // nobody to find: hoof it into the box / up the line
@@ -1034,18 +1036,32 @@ function restartTick() {
 //  attacks it (p.spRun); a free-kick SHOT bends for the corner you picked (hold a direction after to bend it more).
 //  The computer still picks its own. Targets: SETP.
 // ====================================================================
-const SETP = { edge: 8, spot: 6, fkRange: 230, shotRange: 170, runFrames: 70, wallD: 40 };   // wallD: the wall stands this far from the ball (about 3 yards: a small pitch)
+const SETP = { edge: 8, spot: 6, postOut: 8, whip: 0.8, fkRange: 230, shotRange: 170, runFrames: 70, wallD: 40,
+  tell: { EASY: 46, NORMAL: 32, HARD: 22 },                                          // (Nov 30) frames the computer's target shows before it delivers
+  throwLine: 70, throwIn: 75, throwBack: 45, longThrow: 150 };                        // throw-in targets; a long throw into the box within longThrow of their goal line   // wallD: the wall stands this far from the ball (about 3 yards: a small pitch)
 function setPieceMenu(p, kind) {
+  if (kind === 'throw') return throwMenu(p);
   if (kind !== 'corner' && kind !== 'free') return null;
   const gy = oppGoalY(p.team), up = attackDir(p.team), dG = hyp(CX - p.x, gy - p.y);
   if (kind === 'free' && (dG > SETP.fkRange || (gy - p.y) * up < 20)) return null;
   const side = p.x < CX ? -1 : 1, edgeY = gy - up * (SIX_D + SETP.edge), spotY = gy - up * (PEN_SPOT + SETP.spot);
   const opts = [];
   if (kind === 'free' && dG < SETP.shotRange) opts.push({ k: 'shot', label: 'SHOOT', x: CX - side * (GOAL_HW - 6), y: gy });
-  opts.push({ k: 'near', label: 'NEAR POST', x: CX + side * (GOAL_HW - 4), y: edgeY });
-  opts.push({ k: 'far', label: 'FAR POST', x: CX - side * (GOAL_HW - 2), y: edgeY });
+  // (Nov 30) the post targets sit just outside each side of the keeper box: inside it is the keeper's (and no attacker may go in)
+  opts.push({ k: 'near', label: 'NEAR POST', x: CX + side * (SIX_HW + SETP.postOut), y: gy - up * (SIX_D + 4) });
+  opts.push({ k: 'far', label: 'FAR POST', x: CX - side * (SIX_HW + SETP.postOut), y: gy - up * (SIX_D + 10) });
   opts.push({ k: 'spot', label: 'PENALTY SPOT', x: CX, y: spotY });
   return { opts, def: opts[0].k === 'shot' ? 0 : 1 };
+}
+// (Nov 30, Barry) AIMED THROW-INS: down the line, infield, back, and a long throw into the box near their goal
+function throwMenu(p) {
+  const gy = oppGoalY(p.team), up = attackDir(p.team), inw = p.x < CX ? 1 : -1, cy = y => clamp(y, GL_TOP + 24, GL_BOT - 24);
+  const opts = [
+    { k: 'tline', label: 'DOWN THE LINE', x: p.x + inw * 18, y: cy(p.y + up * SETP.throwLine) },
+    { k: 'tin', label: 'INFIELD', x: p.x + inw * SETP.throwIn, y: cy(p.y + up * 25) },
+    { k: 'tback', label: 'BACK', x: p.x + inw * 32, y: cy(p.y - up * SETP.throwBack) }];
+  if (Math.abs(gy - p.y) < SETP.longThrow) opts.push({ k: 'tlong', label: 'LONG THROW', x: CX - inw * (SIX_HW + SETP.postOut), y: gy - up * (SIX_D + 6) });   // the near edge of the keeper box (inside is his)
+  return { opts, def: 0, thrw: true };
 }
 function setPieceInput(p, deliver, short) {
   const r = p.restart, m = r.menu;
@@ -1071,7 +1087,16 @@ function deliverSetPiece(p, o) {
   // a cross to the spot: the nearest teammate (not the taker) attacks it
   const mates = teamSkaters(p.team).filter(m => m !== p && m.on !== false && !(m.stun > 0));
   const m = mates.sort((a, b) => hyp(a.x - o.x, a.y - o.y) - hyp(b.x - o.x, b.y - o.y))[0];
-  const d = hyp(o.x - puck.x, o.y - puck.y) || 1, T = clamp(22 + d * 0.11, 26, 54);
+  const d = hyp(o.x - puck.x, o.y - puck.y) || 1;
+  if (o.k[0] === 't') {                                                          // (Nov 30) a throw-in: thrown, lower and shorter
+    const T = clamp(12 + d * 0.1, 16, o.k === 'tlong' ? 36 : 28);
+    if (m) m.spRun = { x: o.x, y: o.y, until: S.t + T + 16 };
+    loftBall(p, o.x, o.y, T, m || null, true);
+    floaters.push({ x: p.x, y: p.y - 30, text: o.label + '!', life: 30, color: '#dbe9ff' });
+    if (o.k === 'tlong') { say(['A LONG THROW INTO THE BOX!', 'HE LAUNCHES IT INTO THE MIXER...'], 1, 0.6); excite(0.15); }
+    return;
+  }
+  const T = clamp(22 + d * 0.11, 26, 54) * (o.k === 'near' ? SETP.whip : 1);      // the near-post ball is whipped in: lower and quicker
   if (m) m.spRun = { x: o.x, y: o.y, until: S.t + T + 20 };
   loftBall(p, o.x, o.y, T, m || null);
   puck.curve = (p.x < CX ? 1 : -1) * attackDir(p.team) * -0.004;              // the corner's natural in-swing
@@ -1079,6 +1104,39 @@ function deliverSetPiece(p, o) {
   say(o.k === 'near' ? ['WHIPPED IN TO THE NEAR POST...', 'NEAR-POST DELIVERY...'] : o.k === 'far' ? ['HE FLOATS IT TO THE FAR POST...', 'ALL THE WAY TO THE BACK STICK...'] : ['PUT ONTO THE PENALTY SPOT...', 'A BALL INTO THE MIDDLE...'], 1, 0.55);
   if (MS && p.pl) { const st = pst(p.pl, p.team); st.crs = (st.crs || 0) + 1; }
   if (typeof humanBend === 'function') humanBend(p);
+}
+// (Nov 30, Barry) THE COMPUTER SHOWS ITS SET PIECE. It picks its corner or free kick as before, then its target ring
+// shows for SETP.tell frames (by difficulty) before it delivers, so you can get a man there.
+function cpuSetPiecePlan(p) {
+  const r = p.restart, gy = oppGoalY(p.team), dG = hyp(CX - p.x, gy - p.y);
+  const box = teamSkaters(p.team).filter(m => m !== p && m.stun <= 0 && Math.abs(m.x - CX) < PEN_HW && Math.abs(m.y - gy) < PEN_D + 10);
+  const at = S.t + (SETP.tell[S.diff] || SETP.tell.NORMAL);
+  let plan = null;
+  if (r.kind === 'free' && dG < 150 && Math.abs(p.x - CX) < PEN_HW && Math.random() < 0.6) plan = { k: 'shot', label: 'SHOT!', x: CX, y: gy, curve: (Math.random() < 0.5 ? -1 : 1) * rand(0.006, 0.012) };
+  else { const kup = r.kind === 'corner' && typeof keeperUpTarget === 'function' ? keeperUpTarget(p.team) : null;
+    const m = kup || (box.length && (r.kind === 'corner' || dG < 220) ? box[(Math.random() * box.length) | 0] : null);
+    if (m) plan = { k: 'cross', m, label: kup ? 'KEEPER UP!' : Math.abs(m.x - CX) < 14 ? 'MIDDLE' : (m.x < CX) === (p.x < CX) ? 'NEAR POST' : 'FAR POST' }; }
+  if (!plan) return false;
+  plan.at = at; r.plan = plan;
+  return true;
+}
+function cpuSetPieceGo(p) {
+  const r = p.restart, pl = r.plan, gy = oppGoalY(p.team); p.restart = null;
+  if (pl.k === 'shot') { const dG = hyp(CX - p.x, gy - p.y) || 1; p.fx = (CX - p.x) / dG; p.fy = (gy - p.y) / dG; shoot(p, 0.85); puck.curve = pl.curve; floaters.push({ x: p.x, y: p.y - 30, text: 'FREE KICK!', life: 34, color: '#ffd23f' }); return; }
+  const m = pl.m && pl.m.on !== false ? pl.m : null;
+  if (m) { crossTo(p, m); puck.curve = (p.x < CX ? 1 : -1) * attackDir(p.team) * -0.004; }
+  else { p.restart = r; r.plan = null; }                                      // his man went off: pick again next frame
+}
+function drawCpuSetPiece() {
+  const pulse = (S.t >> 2) & 1;
+  for (const p of players) { const pl = p.restart && p.restart.plan; if (!pl || p === ctrl) continue;
+    const tx = pl.m ? pl.m.x : pl.x, ty = pl.m ? pl.m.y : pl.y, left = Math.max(0, pl.at - S.t), r = 5 + left * 0.25;
+    toWorld();
+    ctx.strokeStyle = pulse ? '#ff6a5a' : '#ffb0a0'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.arc(tx, ty, r, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(tx, ty, 2, 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([2, 3]); ctx.strokeStyle = 'rgba(255,106,90,.6)'; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(puck.x, puck.y); ctx.lineTo(tx, ty); ctx.stroke(); ctx.setLineDash([]);
+    text(pl.label, tx, ty - r - 9, '#ff8a7a', 6, 'center', '#000'); }
 }
 // the targets on the pitch (world space), the picked one bright, and the hint over the taker
 function drawSetPieceMenu() {
@@ -1094,7 +1152,8 @@ function drawSetPieceMenu() {
   });
   const o = m.opts[p.restart.sel];
   ctx.setLineDash([2, 3]); ctx.strokeStyle = 'rgba(255,210,63,.7)'; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(puck.x, puck.y); ctx.quadraticCurveTo((puck.x + o.x) / 2, Math.min(puck.y, o.y) - 20, o.x, o.y); ctx.stroke(); ctx.setLineDash([]);
-  text('◀ ▶ PICK · ' + Input.label('shoot').split(' / ')[0] + ' / ' + Input.label('loft').split(' / ')[0] + ' DELIVER · PASS: SHORT', clamp(p.x, camX + 60, camX + viewW() - 60), p.y - 58, '#ffffff', 5, 'center', '#000');
+  { const hint = '◀ ▶ PICK · ' + Input.label('shoot').split(' / ')[0] + ' / ' + Input.label('loft').split(' / ')[0] + (m.thrw ? ' THROW · PASS: QUICK ONE' : ' DELIVER · PASS: SHORT'), hw = textW(hint, 5) / 2 + 4;
+    text(hint, clamp(p.x, Math.min(camX + hw, TL_R), Math.max(camX + viewW() - hw, TL_L)), p.y - 58, '#ffffff', 5, 'center', '#000'); }   // kept on screen whole
 }
 function callPenalty(victim) {
   const team = victim.team;
@@ -3358,7 +3417,7 @@ function movePlayer(p) {
   if (p.down > 0) { p.down--; if (p.down === 0) { p.upT = S.t; p.pokeMiss = false; } } if (p.bumpCd > 0) p.bumpCd--; if (p.wobble > 0) p.wobble--;
   if (p.cd > 0) p.cd--; if (p.poke > 0) p.poke--; if (p.block > 0) p.block--; if (p.passCd > 0) p.passCd--;
   p.anim += sp * 0.13;                                           // (Nov 30: 0.22 -> 0.13, a real running cadence: about 4.5 steps a second flat out)
-  if (p.kickFT > 0) p.kickFT--; if (p.hop > 0) p.hop--;
+  if (p.kickFT > 0) p.kickFT--; if (p.hop > 0) p.hop--; if (p.throwT > 0) p.throwT--;
 }
 function collidePlayers(list = players) {
   for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
@@ -3954,14 +4013,14 @@ function airTick() {
   puck.air = puck.h > AIR.bar;                     // over the bar: it sails over the goal (and the keeper's net) untouched
 }
 // launch the ball in the air: it comes down about at (tx, ty); `hang` = frames until it would land
-function loftBall(p, tx, ty, hang, target) {
-  p.kickFT = 10;                                                  // (Nov 30) the follow-through (sprites.js footwork)
+function loftBall(p, tx, ty, hang, target, isThrow) {
+  if (!isThrow) p.kickFT = 10;                                                  // (Nov 30) the follow-through (sprites.js footwork)
   const d = hyp(tx - puck.x, ty - puck.y) || 1, T = hang || clamp(18 + d * 0.12, 22, 56);
   const v = Math.min(8.5, d * (1 - AIR.fric) / (1 - Math.pow(AIR.fric, T)));   // (air drag over the flight: it lands where aimed)
   releasePuck(p, (tx - puck.x) / d * v, (ty - puck.y) / d * v, 14);
   puck.h = 0.5; puck.vh = AIR.grav * T / 2; puck.loftT = S.t; puck.lastTouch = p;
   puck.passTarget = target || null; puck.passFrom = p; puck.passT = S.t; puck.passD = d;
-  p.charge = -1; sfx.pass(); sfx.bootKick(bootCutOf(p), 0.35);
+  p.charge = -1; sfx.pass(); if (!isThrow) sfx.bootKick(bootCutOf(p), 0.35); else p.throwT = 14;   // (Nov 30) a throw-in: arms over the head (sprites)
 }
 // a cross / lofted pass to a teammate: dropping onto his head (it lands a step past him)
 function crossTo(p, m) {
@@ -5865,7 +5924,7 @@ function render() {
   drawLamps();
   drawBenches();
   if (typeof drawCrowdBubbles === 'function') drawCrowdBubbles();
-  if (typeof drawSetPieceMenu === 'function') { ctx.save(); drawSetPieceMenu(); ctx.restore(); }
+  if (typeof drawSetPieceMenu === 'function') { ctx.save(); drawSetPieceMenu(); ctx.restore(); ctx.save(); drawCpuSetPiece(); ctx.restore(); }
   worldItems(null);
   if (typeof drawBlimp === 'function') drawBlimp();                    // above everything on the ice and in the stands
   worldBars(null);

@@ -2,6 +2,18 @@
 
 The two reports below were written before this repository existed and were first kept in the Claude project (claude/pixel-soccer-nightly.md). From 25 Nov 2026 the nightly run writes here.
 
+## 30 Nov 2026, night (Pixel Soccer project chat, not a nightly run): set pieces, part 2
+
+**Short version:** Barry said yes to all three set-piece ideas; all built, published and tested (zero errors).
+- **Aimed throw-ins:** your throw-ins show targets like corners: DOWN THE LINE, INFIELD, BACK, and LONG THROW into the box when you're near their goal. The player holds the ball over his head and throws it (no kick sound); a teammate runs onto it. PASS still plays a quick one.
+- **The computer shows its set piece:** before the computer takes a corner or free kick, a red ring and label (SHOT!, NEAR POST, FAR POST, MIDDLE, KEEPER UP!) show where it's going: about 0.75 s on Easy, 0.5 s on Normal, 0.35 s on Hard. Time to get a man there.
+- **Set-Piece Training** (Challenges & Drills > Shooting): 5 free kicks over a two-man wall and 5 corners into a crowded box, against a keeper. Medals at 2 / 4 / 6 goals. A test bot picking targets at random scores about 1 in 8; picking the open target about 3 in 10.
+- **Fixed:** free kicks after a foul came in through a different route and never got the wall or your aiming menu. They do now. Also, the near-post and far-post targets moved just outside the keeper box: inside it the keeper caught every single one (26 of 26 in testing).
+- Pictures: [throw-in](nightly/2026-11-30/throw-in-aim.png), [computer corner warning](nightly/2026-11-30/cpu-corner-warning.png), [computer free kick warning](nightly/2026-11-30/cpu-free-kick-warning.png), [foul free kick with the wall](nightly/2026-11-30/foul-free-kick-wall.png), [training ground](nightly/2026-11-30/set-piece-training.png), [drill card](nightly/2026-11-30/set-piece-training-card.png).
+- Tested: 13 computer-vs-computer matches (about 3.5 goals a match; walls now go up in real matches), 140 bot reps of Set-Piece Training, throw-in, foul free kick and computer warning checks. No stalled restarts.
+- Page versions: started from **1796080584-1b6e**; the desk chat published 1796080929-9a6f meanwhile (merged, no conflicts); published **1796081424-47bc** (live). To roll back just this, republish 1796080929-9a6f.
+- For the developer chat: notes/conversion-notes.md, Round 20.
+
 ## 30 Nov 2026, evening (Pixel Soccer project chat, not a nightly run): BALL TALK LIVE grows up
 
 **Short version:** the broadcast desk on the season hub now has everything Pixel Hockey's show has, rewritten for soccer, plus three soccer extras. All published in three steps, all tested (zero errors).

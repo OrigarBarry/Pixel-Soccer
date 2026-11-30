@@ -398,6 +398,8 @@ function drawSkaterBody(p, K) {   // K: a keeper's kit ({ C, glove, hands }): th
     const sw = Math.sin(p.anim || 0), d = FW.side;
     armHands = [{ x: d * Math.round(8 + 3 * sw) + ln, y: -14 - Math.round(2 * sw) }, { x: -d * Math.round(8 - 3 * sw) + ln, y: -14 + Math.round(2 * sw) }];   // lead arm and trailing arm, never across the chest
   }
+  if (!(K && K.hands) && ((p.restart && p.restart.kind === 'throw') || p.throwT > 0)) {   // (Nov 30) a throw-in: the ball held over his head in both hands, then thrown
+    const fw = p.throwT > 0 ? Math.round((p.throwT / 14) * 3) : 0; armHands = [{ x: -5 + ln, y: -29 + fw }, { x: 4 + ln, y: -29 + fw }]; }
   const celeb = !fighting && p.celebT > 0 && typeof drawCelebrationPose === 'function';
   if (fighting) {           // no gloves, no stick: one fist balled in his jersey, the other cocked or flying
     const d = (p.fx || 0) >= 0 ? 1 : -1, pose = p.fightPose || 'grab', w = Math.sin((S.t || 0) * 0.3);

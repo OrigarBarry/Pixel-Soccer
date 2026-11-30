@@ -52,6 +52,7 @@ const QP_CHALLENGES = {
 const QP_DRILLS = {
   gallery:   { group: 'shoot', name: 'Shooting Gallery', desc: 'Ten shots on a keeper from five spots around the box. Six seconds to let each one go.', reps: 10, medals: [4, 6, 8], unit: 'GOALS' },
   breakaway: { group: 'shoot', name: 'Breakaway Challenge', desc: 'Six breakaways from centre pitch with a defender chasing you down.', reps: 6, medals: [2, 4, 5], unit: 'GOALS' },
+  setpiece:  { group: 'shoot', name: 'Set-Piece Training', desc: 'The training ground: five free kicks over a two-man wall and five corners into a crowded box. Pick your target with LEFT / RIGHT, deliver it, and score.', reps: 10, medals: [2, 4, 6], unit: 'GOALS' },
   onetimer:  { group: 'shoot', name: 'First-time shot Challenge', desc: 'A teammate feeds you from out wide. Press SHOOT once, just as the pass gets to you. Ten passes.', reps: 10, medals: [3, 5, 7], unit: 'GOALS' },
   poke:      { group: 'skill', name: 'Poke Tackle Drill', desc: 'Carriers come at you one at a time from the halfway line. Take the ball before they get a shot away.', reps: 10, medals: [4, 6, 8], unit: 'TAKEAWAYS' },
   hit:       { group: 'skill', name: 'Tackling Drill', desc: 'Carriers run up the wing. Win the ball before they reach your halfway line: a slide tackle (get the ball first!) or a shoulder charge.', reps: 10, medals: [4, 6, 8], unit: 'TACKLES' },
@@ -136,11 +137,12 @@ function drillUse(t, n) {           // keep the first n skaters of team t on the
 }
 function drillSetup() {
   const m = S.mode; if (!m) return;
-  m.t = 0; m.shot = false; m.shot1 = false; m.res = null; m.dead = 0; m.held = 0; m.shotAt = 0; m.hits0 = MS ? MS.team[0].hit : 0;
+  m.t = 0; m.shot = false; m.shot1 = false; m.taken = 0; m.res = null; m.dead = 0; m.held = 0; m.shotAt = 0; m.hits0 = MS ? MS.team[0].hit : 0;
   setEnds(0);                                                // you attack up the ice
   S.score = [0, 0];
   const id = m.id, P = m.kind === 'practice' ? m.opts : null;
-  const n0 = P ? 1 + P.mates : id === 'onetimer' ? 2 : 1, n1 = P ? P.opp : (id === 'gallery' || id === 'onetimer' ? 0 : 1);
+  const spFk = id === 'setpiece' && m.rep % 2 === 0;                                // (Nov 30) set-piece training: even reps free kicks, odd reps corners
+  const n0 = P ? 1 + P.mates : id === 'onetimer' ? 2 : id === 'setpiece' ? (spFk ? 2 : 3) : 1, n1 = P ? P.opp : (id === 'gallery' || id === 'onetimer' ? 0 : id === 'setpiece' ? 2 : 1);
   drillUse(0, n0); drillUse(1, n1);
   const gs = [goalieObj(0), goalieObj(1)], fd = isFightDrill(m);
   gs[0].on = P ? P.myG : !fd && (id === 'poke' || id === 'hit');
@@ -165,6 +167,13 @@ function drillSetup() {
     const side = m.rep % 2 ? 1 : -1, f = teamSkaters(0)[1];
     me.x = CX - side * 40 * RK(1); me.y = GL_TOP + 0.45 * (zone - GL_TOP);
     f.x = CX + side * 95 * RK(1); f.y = GL_TOP + 0.35 * (zone - GL_TOP); carrier = f; m.feeder = f; m.passed = false;
+  } else if (id === 'setpiece') {
+    const k = (m.rep / 2) | 0, us = teamSkaters(0);
+    if (spFk) { const s = SP_FK_SPOTS[k % SP_FK_SPOTS.length]; m.spAt = { kind: 'free', x: CX + s[0], y: GL_TOP + s[1] }; }
+    else m.spAt = { kind: 'corner', x: k % 2 ? TL_R : TL_L, y: GL_TOP };
+    me.x = m.spAt.x; me.y = m.spAt.y + 6;
+    us.slice(1).forEach((p, i) => { p.x = CX + (i ? 26 : -22) + rand(-12, 12); p.y = GL_TOP + 72 + rand(-10, 10); });
+    them.forEach((p, i) => { p.x = CX + (i ? 20 : -20) + rand(-6, 6); p.y = GL_TOP + 56; });
   } else if (id === 'poke') {
     const c = them[0]; c.x = CX + rand(-50, 50); c.y = BLUE_BOT - 40; me.x = CX + rand(-15, 15); me.y = BLUE_BOT + 55; carrier = c;
   } else if (id === 'hit') {
@@ -175,6 +184,8 @@ function drillSetup() {
   }
   for (const p of skaters) { p.mx = p.x; p.my = p.y; p.vx = p.vy = 0; p.fx = 0; p.fy = p.team === 0 ? -1 : 1; }
   if (fd) return fightDrillBout(m, me, them[0]);
+  if (id === 'setpiece') { S.phase = 'live'; S.screen = 'play'; setupRestart(m.spAt.kind, 0, m.spAt.x, m.spAt.y); S.cpuDelay = 20; S.foWinner = 0;
+    S.banner = { text: (m.spAt.kind === 'free' ? 'FREE KICK ' : 'CORNER ') + (((m.rep / 2) | 0) + 1) + ' OF 5', sub: 'LEFT / RIGHT: PICK THE TARGET', life: 40 }; return; }
   puck.owner = carrier; puck.lastTouch = carrier; puck.x = carrier.x; puck.y = carrier.y;
   S.phase = 'live'; S.screen = 'play'; S.cpuDelay = m.kind === 'practice' ? 20 : 26; S.foWinner = 0;
 }
@@ -195,10 +206,19 @@ function modeTick() {
   if (m.pause > 0) { m.pause--; if (m.pause === 0) { if (m.rep >= m.reps) { drillFinish(); return true; } drillSetup(); } return true; }
   if (isFightDrill(m)) return false;                         // the bout runs itself (fightTick); its end comes through fightDrillDone
   if (S.phase === 'goal') { drillRep(m.id === 'poke' || m.id === 'hit' ? false : S.lastGoalTeam === 0, S.lastGoalTeam === 0 ? 'GOAL!' : 'SCORED ON'); return true; }
-  if (S.phase !== 'live') { if (S.phase === 'whistle' || S.phase === 'faceoff') drillRep(false, 'WHISTLE'); return false; }
+  if (S.phase !== 'live') { if (S.phase === 'whistle' || S.phase === 'faceoff') drillRep(false, m.id === 'setpiece' ? 'OUT OF PLAY' : 'WHISTLE'); return false; }
   m.t++;
   const me = ctrl, id = m.id, them = teamSkaters(1);
   if (puck.shot && puck.shotTeam === 0) m.shot = true;
+  if (id === 'setpiece') {                                                        // (Nov 30) the set piece is taken, then one chance to score from it
+    const taken = !players.some(q => q.restart);
+    if (puck.owner && puck.owner.g) return drillRep(false, m.shot ? 'SAVED' : 'KEEPER\'S!'), true;
+    if (puck.owner && puck.owner.team === 1 || (!puck.owner && puck.lastTouch && puck.lastTouch.team === 1 && !puck.lastTouch.g)) return drillRep(false, 'CLEARED'), true;
+    if (taken && !puck.owner && hyp(puck.vx, puck.vy) < 0.5 && !(puck.h > 1) && ++m.dead > 30) return drillRep(false, 'NO GOAL'), true;
+    if (taken && (m.taken = m.taken || m.t) && m.t > m.taken + 260) return drillRep(false, 'NO GOAL'), true;
+    if (m.t > 600) return drillRep(false, 'TOO SLOW'), true;
+    return false;
+  }
   if (id === 'gallery' || id === 'breakaway' || id === 'onetimer') {
     if (id === 'onetimer' && !m.passed && m.t > 40 && m.feeder && puck.owner === m.feeder) {
       const tgt = teamSkaters(0).find(p => p !== m.feeder); if (tgt) { m.passed = true; passTo(m.feeder, tgt); }
@@ -362,9 +382,11 @@ function scrChallenges() {
           unl.map(u => h('div', { class: 'hotrow', style: { padding: '2px 0', alignItems: 'flex-start' } }, h('span', { style: { color: hasCosmetic(u.cos) ? '#5ee07a' : '#9aa3c7', width: '10px' } }, hasCosmetic(u.cos) ? '✓' : '·'), h('div', { style: { flex: 1, lineHeight: 1.25 } }, h('b', { style: { fontSize: 'calc(6.5px * var(--ts, 1.2))' } }, COSMETICS[u.cos].name), h('div', { class: 'modetxt', style: { fontSize: 'calc(5.5px * var(--ts, 1.2))', lineHeight: 1.3 } }, u.text))))),
         h('div', { class: 'row', style: { justifyContent: 'center', marginTop: '8px' } }, h('button', { class: 'primary', onclick: close }, 'OK'))), true) }, 'UNLOCKS ' + got + '/' + unl.length)),
     h('div', { class: 'chtabs' }, groups.map(([k, label]) => h('button', { class: 'small' + (UI.chTab === k ? ' sel' : ''), onclick: () => { UI.chTab = k; go(scrChallenges); } }, label))),
-    h('div', { class: 'chgrid' }, ({ pp: ['pp3', 'pp5', 'pp10', 'ppgame'].map(chCard), pk: ['pk1', 'pk2', 'pkp', 'pk2p', 'pkgame'].map(chCard), shoot: ['gallery', 'breakaway', 'onetimer'].map(drCard), skill: ['poke', 'hit', 'deke'].map(drCard), scen: typeof SCEN_ORDER !== 'undefined' ? SCEN_ORDER.map(scenCard) : [] })[UI.chTab]));
+    h('div', { class: 'chgrid' }, ({ pp: ['pp3', 'pp5', 'pp10', 'ppgame'].map(chCard), pk: ['pk1', 'pk2', 'pkp', 'pk2p', 'pkgame'].map(chCard), shoot: ['gallery', 'breakaway', 'onetimer', 'setpiece'].map(drCard), skill: ['poke', 'hit', 'deke'].map(drCard), scen: typeof SCEN_ORDER !== 'undefined' ? SCEN_ORDER.map(scenCard) : [] })[UI.chTab]));
 }
 
+// set-piece training free-kick spots: [x from the middle, distance out from their goal line]
+const SP_FK_SPOTS = [[0, 118], [-58, 108], [62, 104], [-28, 140], [86, 92]];
 // ---------- PRACTICE RINK
 function scrPractice() {
   const P = UI.practice = UI.practice || { opp: 1, mates: 0, oppG: true, myG: false, passive: false, rules: false };
