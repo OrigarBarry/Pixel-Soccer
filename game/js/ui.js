@@ -345,7 +345,7 @@ function scrHowTo() {
       sec('CHALLENGES', 'Power-play and penalty-kill ladders, SCENARIOS (tie it with the keeper pulled, hold a late lead, sudden death...), and skill drills with medals. A gold on HARD is PLATINUM.'),
       sec('2 PLAYERS', 'BREAKAWAY DUEL: two players take turns on one keyboard or controller, five breakaways each, sudden death if tied.'),
       sec('THE LOCKER', 'Every unlock and how to earn it, your medals and your personal bests. It opens from the main menu (and from LEGACY once you have a franchise).'),
-      sec('CONTROLLER', 'Plug in any standard gamepad: boot or d-pad to run, A shoot, X pass / check, B poke, Y drag-back, LB dangle, RB spin, LT sprint, START pause.'))) },
+      sec('CONTROLLER', 'Plug in an Xbox, PlayStation, Switch Pro or any standard gamepad and press a button. Left stick runs (tilt it a little to jog), the buttons are named for your controller, and it rumbles. Two layouts: CLASSIC (A shoot, X pass) and FOOTBALL (A pass, B shoot, X cross). See every button in SETTINGS > CONTROLS > CONTROLLER.'))) },
     { label: 'SEASON MODE', el: h('div', { class: 'panel htgrid' }, h('div', null,
       sec('START', 'Every club starts equal. The Inaugural League Draft builds the 24 rosters in snake order (the order reverses every round).'),
       sec('THE SEASON', '24 regular-season games. The clubs are redrawn into four divisions of six (two conferences) every season.'),
@@ -410,7 +410,7 @@ function scrControls(backTo) {
     const groupName = { move: 'RUNNING', skater: 'PLAYER', goalie: 'KEEPER', coach: 'COACHING', fightans: 'SCUFFLES', general: 'GENERAL' };
     const groupNote = { coach: 'Coaching and pulling the keeper.' };
     const groups = [...new Set(ACTIONS.map(a => a[2]))].filter(g => g !== 'fightans');   // SOCCER: no scuffles
-    body.appendChild(tabbed('controls', [{ label: 'AT A GLANCE', el: () => controlsSheet() }].concat(groups.map(grp => ({ label: groupName[grp] || grp.toUpperCase(), el: () => {
+    body.appendChild(tabbed('controls', [{ label: 'AT A GLANCE', el: () => controlsSheet() }, { label: 'CONTROLLER', el: () => padPanel() }].concat(groups.map(grp => ({ label: groupName[grp] || grp.toUpperCase(), el: () => {
       const rows = ACTIONS.filter(a => a[2] === grp && !['fight', 'pull', 'extra'].includes(a[0])).map(([id, label]) => {
         const slotBtn = i => h('button', { class: 'small keybtn', onclick: e => capture(id, i, e.target) }, keyName(Input.binds[id][i]));
         // the action's name first, its details smaller underneath

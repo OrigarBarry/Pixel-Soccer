@@ -2288,6 +2288,7 @@ function thinkHuman(p) {
   let ix = (KR() ? 1 : 0) - (KL() ? 1 : 0);
   let iy = (KD() ? 1 : 0) - (KU() ? 1 : 0);
   if (ix && iy) { ix *= Math.SQRT1_2; iy *= Math.SQRT1_2; }
+  { const st = typeof padStickXY === 'function' && padStickXY(); if (st) { ix = st.x; iy = st.y; } }   // (Nov 30) controller: the stick is analog (a little tilt jogs, all the way runs)
   p.inx = ix; p.iny = iy;
   p.speedMul = 1; p.bwd = false;
   const shootHeld = Input.down('shoot'), checkHeld = Input.down('check');
@@ -2638,6 +2639,7 @@ const goalieSafe = g => hyp(g.x - CX, g.y - ownGoalY(g.team)) <= 50;      // ins
 function thinkGoalieHuman(p) {
   let ix = (KR() ? 1 : 0) - (KL() ? 1 : 0), iy = (KD() ? 1 : 0) - (KU() ? 1 : 0);
   if (ix && iy) { ix *= Math.SQRT1_2; iy *= Math.SQRT1_2; }
+  { const st = typeof padStickXY === 'function' && padStickXY(); if (st) { ix = st.x; iy = st.y; } }
   const pressed = input.passPressed || input.spacePressed || input.shiftPressed;
   const cover = input.coverPressed;
   input.spacePressed = input.shiftPressed = input.passPressed = input.pokePressed = input.coverPressed = input.linePressed = false;

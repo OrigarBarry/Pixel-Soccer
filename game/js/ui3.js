@@ -223,7 +223,7 @@ function showTacPick(on) {
 // CONTROLS CHEAT SHEET: grouped cards, big keycaps, one short line per action. Always shows the player's own keys.
 function controlsSheet() {
   const short = c => keyName(c).replace(/^LEFT /, 'L ').replace(/^RIGHT /, 'R ');
-  const keys = (...ids) => ids.map(id => { const b = Input.binds[id] || [], i = b[0] ? 0 : b[1] ? 1 : 0; return bindKbd(id, i, true); });   // your main key for each action: click it to change it
+  const keys = (...ids) => ids.map(id => { const b = Input.binds[id] || [], i = b[0] ? 0 : b[1] ? 1 : 0; return bindKbd(id, i, true); }).concat(typeof padChipsFor === 'function' ? padChipsFor(ids) : []);   // your main key for each action: click it to change it (+ the controller button when one is plugged in)
   const row = (what, ks, note) => h('div', { class: 'ctlrow' }, h('div', { class: 'ctlwhat' }, what, note ? h('div', { class: 'ctlnote' }, note) : null), h('div', { class: 'ctlkeys' }, ...ks));
   const card = (title, color, ...rows) => h('div', { class: 'ctlcard', style: { borderColor: color } }, h('div', { class: 'ctlhead', style: { color } }, title), ...rows);
   return h('div', { class: 'ctlsheet' },
