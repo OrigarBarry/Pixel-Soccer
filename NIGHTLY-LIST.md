@@ -11,7 +11,7 @@ The nightly run takes the top unticked item under "Next up". Barry and his chats
   - [x] **"While you were away" card:** *(done 24 Nov, version 1795571054-dfe0)* everything that happened since you last looked, biggest moments first (ui2.js).
   - [x] **Jersey backs:** *(done 30 Nov, version 1796076084-a94e)* a player's shirt back with his name and number on cards, captions and the scoreboard; each kit picks its number style (plain, shadow, outline) and colour (clubjersey.js, sprites.js, art.js, scenery.js, broadcast.js, present.js).
   - [x] **The Look Studio:** *(done 30 Nov, version 1796077705-eef0)* one screen for identity, colours, kits, player gear, stadium and saved looks with share codes (studio.js); also used by My Club. Its IDENTITY tab also holds the club's TERRACE CHANT picker (30 Nov evening, 1796079934-20f4).
-  - [ ] **Broadcast desk:** hockey's PUCK TALK show has grown a lot (much more banter and audio). Check what soccer's desk shows today and port what fits, rewritten for soccer (desk.js, deskaudio.js, deskbanter.js, a big job).
+  - [ ] **Broadcast desk:** *(IN PROGRESS in the 30 Nov "Look Studio / broadcast desk" chat: please leave desk.js, deskaudio.js and deskbanter.js to it.)* Parts 1+2 DONE 30 Nov, 1796080466-b614: Barry's new co-hosts (Sterling, Deb the youth-soccer mom, Skip the groundsman, Todd, Brooke) with their own voices, T's and Mr Anderson's changing looks (Anderson sometimes in a club's shirt), a studio set that changes with the season, about four times the banter dealt so jokes don't repeat. Still to come: Bone reacts to your new kit, a Golden Boot segment, referee-setting jokes, and Part 3: Deb and Skip call the big moments out loud during matches (Settings on/off + volume).
   - Skipped (hockey only): fight changes (players fired up / rattled after a fight).
 
 - [ ] **Football feel** *(from the old list)*, piece by piece:
@@ -27,6 +27,7 @@ The nightly run takes the top unticked item under "Next up". Barry and his chats
 - **Computer set pieces shown:** let the player see the computer's chosen target ring a moment before it delivers, so defenders can react.
 
 ## Barry's decisions
+- 30 Nov 2026: **Broadcast desk port:** the same new co-hosts as hockey; **Deb and Skip** are soccer's match commentators (hockey uses Kenji and Marcus); the show stays **BALL TALK LIVE**; add Bone reacting to your new kit, a Golden Boot race segment, and jokes about the referee setting.
 - 30 Nov 2026: **Club chants:** each club's fans sing their own short chant with its own melody; a franchise's fans pick theirs. **Set pieces you control:** aim corners and free kicks near post / far post / short (penalty spot). Both done (1796079934-20f4).
 - 30 Nov 2026: **Boot styles are cosmetic only**, each with its own kick sound; Claude picked the unlocks (Sock boot 15 Quick Play wins, Street 3 Daily wins) and colours. A boot reveal pop-up on unlock. **Keeper's shout** as a real voice plus a crowd ooh. Done.
 - 30 Nov 2026: **Pitch = the 3v3 tour chart, 40 x 30 yards**, 5-yard centre circle. **One keeper box** that wraps the goal (goals stay the bigger size); only the keeper plays in it. Done.

@@ -410,7 +410,7 @@ function gmInterview(save, tone) {
   const nick = t.nick || t.name, on = opp ? (opp.nick || opp.name) : 'the rest of the league';
   const Q = [0, pickA([`A special guest tonight: the general manager of the ${nick}! Thanks for coming in.`, `We've got the man in charge of the ${nick} with us. Welcome to BALL TALK!`])];
   const A = { hype: [`This group is special. Buy your tickets now, because this is going to be a ride.`, `I've never been prouder of a room. We're just getting started.`],
-    defend: [`I believe in every guy in that room. Bumps in the road happen. We boot together.`, `Nobody outside our room gets to tell us who we are. We'll be fine.`],
+    defend: [`I believe in every guy in that room. Bumps in the road happen. We stick together.`, `Nobody outside our room gets to tell us who we are. We'll be fine.`],
     callout: [`The ${on}? Overrated. We'll show everybody when we see them.`, `I'd tell the ${on} to enjoy their record while it lasts.`] }[tone];
   const B = res === 'great' ? pickA(['Now THAT is a GM! The fans will love it!', 'Fire in the belly! I like this guy!']) : res === 'good' ? pickA(['Fair enough. Straight shooter.', 'Good answer. Now go make a trade, I\'m bored!']) : pickA(['Hmm. Bold words for where you are, my friend.', 'The fans might not buy that one. Just saying.']);
   save.pt = { feat: { day: deskDay(save), kind: 'gm', tone, res, lines: [Q, [2, pickA(A)], [1, B]] } };
