@@ -2954,12 +2954,18 @@ function thinkGoalie(p) {
   }
   if (typeof keeperUpThink === 'function' && keeperUpThink(p)) return;               // SOCCER: up for a late corner, or racing back
   if (goalieFetch(p)) return;                                                         // power play: out to stop their clear
-  if (!puck.owner && puck.h > 6 && puck.vh < 1.5 && !(p.lobbed > S.t) && p.down <= 0 && p.stun <= 0 && S.phase === 'live') {   // SOCCER: a cross dropping into his six-yard box: he comes for it
+  if (!puck.owner && puck.h > 3 && !(p.lobbed > S.t) && p.down <= 0 && p.stun <= 0 && S.phase === 'live') {   // SOCCER: a cross dropping into or near his keeper box: he comes for it (Nov 30: the whole box is his)
     const tl = (puck.vh + Math.sqrt(puck.vh * puck.vh + 2 * AIR.grav * puck.h)) / AIR.grav;
     const lx = puck.x + puck.vx * tl * 0.95, ly = puck.y + puck.vy * tl * 0.95;
+    // (Nov 30) where it comes down to head height: that's where it's won, so that's where he goes to take it
+    const hh = CLAIM.meetH, peak = puck.h + (puck.vh > 0 ? puck.vh * puck.vh / (2 * AIR.grav) : 0);
+    const tm = peak > hh ? (puck.vh + Math.sqrt(Math.max(0, puck.vh * puck.vh + 2 * AIR.grav * (puck.h - hh)))) / AIR.grav : tl * 0.6;
+    const mx = puck.x + puck.vx * tm * 0.97, my = puck.y + puck.vy * tm * 0.97;
     const fwd = (ly - gl) * sgn;
-    if (fwd > 0 && fwd < SIX_D + 14 + A(p, 'pos') * 1.2 && Math.abs(lx - CX) < SIX_HW + 10 && (!puck.lastTouch || puck.lastTouch.team !== t)) {
-      steerTo(p, lx, ly, 1, 2); p.fx = 0; p.fy = sgn; return;
+    if (fwd > 0 && fwd < CLAIM.zone + A(p, 'pos') * 1.2 && Math.abs(lx - CX) < SIX_HW + CLAIM.wide && (!puck.lastTouch || puck.lastTouch.team !== t)) {
+      if (!(p.claimT > S.t) && hyp(lx - p.x, ly - p.y) < CLAIM.callD && S.t - (p.callT || -99) > 60) { p.callT = S.t; floaters.push({ x: p.x, y: p.y - 34, text: "KEEPER'S!", life: 36, color: '#ffe9a8' }); }   // (Nov 30) the call: his defenders leave it
+      const mf = (my - gl) * sgn, tx = mf > 2 && mf < CLAIM.zone + 6 ? mx : lx, ty = mf > 2 && mf < CLAIM.zone + 6 ? my : ly;   // meet it in the air if that's inside his range, else under the drop
+      p.claimT = S.t + 4; steerTo(p, tx, ty, 1, 2); p.fx = 0; p.fy = sgn; return;
     }
   }
   if (p.lobbed > S.t && !puck.owner && puck.h > 0) {                                  // SOCCER: chipped: back-pedalling, slower than a sprint
@@ -3155,6 +3161,7 @@ function movePlayer(p) {
   const D = DIFF[S.diff];
   let max = p.g ? (p.gLunge > 0 ? 2.5 * RINK_S : p.down > 0 ? 0.6 * RINK_S : 1.55 * RINK_S * (0.9 + A(p, 'pos') * 0.02) * (hasPuck(p) && !p.covering ? PLAY.gPuckMove / RINK_S : 1)) : baseSpeed(p) * fatigueMul(p);   // goalies move across the (bigger) crease a bit quicker
   if (hasPuck(p)) max *= p.g ? 0.72 : 0.93;                  // goalies carry it slowly
+  if (p.g && p.claimT > S.t) max *= CLAIM.speed;               // (Nov 30) racing out for a cross
   if (!p.g && typeof shortHanded === 'function' && shortHanded(p.team)) max *= PP_EDGE.pkSpd;   // a man short: the killers can't cover all the ice
   if (p === ctrl && !S.autoAI && p.speedMul) max *= p.speedMul;
   else if (!p.g) max *= aiSkateMul(p, max);                   // CPU skaters obey the exact same back-skating / turning rule
@@ -3248,8 +3255,10 @@ function movePlayer(p) {
     if (!hasPuck(p) && !p.fetch && Math.abs(p.x - CX) <= 25 && Math.abs(p.y - gl) <= 23 && (p.y - gl) * sgn > 0) { p.roam = false; p.fetched = false; }
   } else if (p.g) {
     const gl = ownGoalY(p.team), sgn = attackDir(p.team);
-    const out = p.gLunge > 0 ? GK_POKE.reach : p.down > 0 ? (p.pokeMiss ? 24 : 16) : 20;        // can leave the crease to poke check; down after a save he stays in it
-    p.x = clamp(p.x, CX - (out > 20 ? 30 : 22), CX + (out > 20 ? 30 : 22));
+    const claiming = p.claimT > S.t && !(p.down > 0);                                              // (Nov 30) coming for a cross: anywhere in his keeper box and a step beyond
+    const out = claiming ? CLAIM.zone + 6 : p.gLunge > 0 ? GK_POKE.reach : p.down > 0 ? (p.pokeMiss ? 24 : 16) : 20;        // can leave the crease to poke check; down after a save he stays in it
+    const xw = claiming ? SIX_HW + CLAIM.wide : out > 20 ? 30 : 22;
+    p.x = clamp(p.x, CX - xw, CX + xw);
     const lo = Math.min(gl + sgn * 3, gl + sgn * out), hi = Math.max(gl + sgn * 3, gl + sgn * out);
     p.y = clamp(p.y, lo, hi);
   }
@@ -3877,6 +3886,11 @@ function loftAction(p) {
 }
 // the ball comes down among players: the keeper claims it in his box; an attacker near goal HEADS or VOLLEYS it at
 // goal; a defender heads it clear; anyone else brings it down
+// (Nov 30) KEEPERS CLAIM CROSSES: he comes for a ball that will drop within CLAIM.zone of his line (plus 1.2 x
+// positioning) and SIX_HW + CLAIM.wide of the middle, and while he's coming he may use his whole keeper box and a step
+// beyond (the usual clamp keeps him on his line). With an attacker going up with him (within CLAIM.crowdR of the ball)
+// a clean catch is CLAIM.crowd less likely and he punches instead.
+const CLAIM = { zone: 46, wide: 6, crowdR: 10, crowd: 0.22, speed: 1.35, outH: 4, callD: 70, leaveD: 34, meetH: 22 };   // callD: he shouts when the drop is this close; leaveD: his defenders leave it once he's this close to the ball   // outH: off his line his hands reach AIR.headHi + outH (+ reflexes x 0.5): above any header
 function aerialContact() {
   if ((S.phase !== 'live' && S.phase !== 'penalty') || puck.owner || puck.inNet) return false;
   if (S.t - (puck.loftT || -99) < 5) return false;
@@ -3885,12 +3899,14 @@ function aerialContact() {
     if (!g || g.stun > 0 || g.down > 0 || g.on === false) continue;
     const gl = ownGoalY(g.team), inBox = Math.abs(puck.y - gl) < PEN_D && Math.abs(puck.x - CX) < PEN_HW;
     const sixYd = Math.abs(puck.y - gl) < SIX_D + 6 && Math.abs(puck.x - CX) < SIX_HW;
-    const d = hyp(puck.x - g.x, puck.y - g.y), reach = (sixYd ? 16 : 11) + A(g, 'pos') * 0.5;   // he comes for anything into his six-yard box
+    const d = hyp(puck.x - g.x, puck.y - g.y), reach = (sixYd || g.claimT > S.t ? 16 : 11) + A(g, 'pos') * 0.5;   // he comes for anything into his keeper box (and anything he's come out for)
     const lob = g.lobbed > S.t;                                                  // chipped and scrambling back: only a ball dropping right on him
-    if (!inBox || d > (lob ? 11 : reach) || h > (lob ? 12 : AIR.keeperReach + A(g, 'ref') * 0.65)) continue;   // his jump: reflexes 5 reaches 18.25 (just under the bar at 19), 7+ gets to the top
+    const offLine = Math.abs(g.y - gl) > 14, handH = offLine ? AIR.headHi + CLAIM.outH + A(g, 'ref') * 0.5 : AIR.keeperReach + A(g, 'ref') * 0.65;   // (Nov 30) out for a cross his hands go higher than any head; on his line the jump to the bar
+    if (!inBox || d > (lob ? 11 : reach) || h > (lob ? 12 : handH)) continue;   // his jump: reflexes 5 reaches 18.25 (just under the bar at 19), 7+ gets to the top
     if (puck.lastTouch && puck.lastTouch.team === g.team && !puck.lastTouch.g) continue;   // (a back-pass in the air: he leaves it)
     puck.h = 0; puck.vh = 0; puck.air = false;
-    if (Math.random() < 0.82 + (A(g, 'ref') - 5) * 0.03 - (h > 24 ? 0.15 : 0)) {
+    const crowd = skaters.some(o => o.team !== g.team && o.on !== false && !(o.stun > 0) && hyp(o.x - puck.x, o.y - puck.y) < CLAIM.crowdR);   // (Nov 30) an attacker going up with him
+    if (Math.random() < 0.82 + (A(g, 'ref') - 5) * 0.03 - (h > 24 ? 0.15 : 0) - (crowd ? CLAIM.crowd : 0)) {
       puck.owner = g; puck.lastTouch = g; g.hold = 55; g.gpT = 0; g.gCharge = null; g.gAim = null; puck.vx = puck.vy = 0;
       puck.passTarget = null; puck.shotTeam = null; puck.shot = null; puck.passed.clear(); g.saveAnim = { kind: 'glove', hi: true, t0: S.t };
       floaters.push({ x: g.x, y: g.y - 40, text: 'CLAIMED!', life: 40, color: '#ffffff' }); sfx.pick();
@@ -3908,6 +3924,7 @@ function aerialContact() {
     if (p.stun > 0 || p.block > 0 || p.on === false) continue;
     if (cpuT(p.team) && S.cpuDelay > 0) continue;
     if (S.phase === 'penalty' && p !== S.pen.shooter) continue;
+    { const kg = goalies[p.team]; if (kg && kg !== p && kg.claimT > S.t && hyp(puck.x - kg.x, puck.y - kg.y) < CLAIM.leaveD) continue; }   // (Nov 30) "KEEPER'S!": a defender leaves it to his keeper
     const d = hyp(puck.x - p.x, puck.y - (p.y - 2));
     const r = (p === puck.passTarget ? 11 : 8.5) + (h >= AIR.headLo ? 1.5 : 0);
     if (d < r && d < bd) { bd = d; best = p; }
