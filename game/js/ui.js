@@ -2164,7 +2164,12 @@ function kitEditor(id, getSel, setSel, redraw) {
   const pickRow = (lab, k) => h('div', { class: 'kitrow' }, h('span', { class: 'gold' }, lab),
     ['p', 's', 'a'].map(c => id.colors[c]).concat(['#eef1f6', '#141832']).map(c => h('span', { class: 'sw' + (String(cur[k]).toLowerCase() === c.toLowerCase() ? ' on' : ''), title: c, style: { background: c }, onclick: () => set({ [k]: c }) })),
     h('input', { type: 'color', value: cur[k] || (k === 'pants' ? shade(id.colors.s, -0.35) : '#000000'), oninput: e => set({ [k]: e.target.value }), style: { width: '34px', height: '20px', verticalAlign: 'middle' } }));
-  const sel2 = (lab, k, opts) => h('label', { class: 'kitrow' }, h('span', { class: 'gold' }, lab), h('select', { onchange: e => set({ [k]: e.target.value }) }, opts.map(([v, n]) => h('option', { value: v, selected: cur[k] === v }, n))));
+  const sel2 = (lab, k, opts) => h('label', { class: 'kitrow' }, h('span', { class: 'gold' }, lab), h('select', { onchange: e => set({ [k]: e.target.value }) }, opts.map(([v, n]) => h('option', { value: v, selected: (cur[k] || (k === 'numStyle' ? 'plain' : k === 'nameStyle' ? 'outline' : '')) === v }, n))));
+  const NUM_STYLES = [['plain', 'Plain'], ['shadow', 'Shadow'], ['outline', 'Outline']];
+  const autoRow = (lab, k, auto, autoTxt) => h('div', { class: 'kitrow' }, h('span', { class: 'gold' }, lab),
+    ['p', 's', 'a'].map(c => id.colors[c]).concat(['#eef1f6', '#141832', '#ffd23f']).map(c => h('span', { class: 'sw' + (String(cur[k]).toLowerCase() === c.toLowerCase() ? ' on' : ''), title: c, style: { background: c }, onclick: () => set({ [k]: c }) })),
+    h('input', { type: 'color', value: cur[k] || auto || '#ffffff', oninput: e => set({ [k]: e.target.value }), style: { width: '34px', height: '20px', verticalAlign: 'middle' } }),
+    cur[k] ? h('button', { class: 'small ghost', onclick: () => { const S0 = store(), tgt = sel === 'home' ? S0.home : sel === 'away' ? S0.away : S0.alts[+sel.slice(3)]; delete tgt[k]; redraw(); } }, 'AUTO') : h('span', { class: 'muted', style: { fontSize: '7px' } }, ' ' + autoTxt));
   const styles = JERSEY_STYLES.filter(s2 => own(s2.cos) || s2.id === cur.style).map(s2 => [s2.id, s2.name]);
   const helmets = Object.entries(GEAR_OPTS.helmet).filter(([v]) => !gearLocked(v, 'helmet') || v === cur.helmet).map(([v, n]) => [v, n.replace(' ★', '')]);
   const gloves = Object.entries(GEAR_OPTS.gloves).filter(([v]) => !gearLocked(v, 'gloves') || v === cur.gloves).map(([v, n]) => [v, n.replace(' ★', '')]);
@@ -2175,7 +2180,17 @@ function kitEditor(id, getSel, setSel, redraw) {
       /^alt/.test(sel) && S1.length > 1 ? h('button', { class: 'small ghost', onclick: () => { const S0 = store(); S0.alts.splice(+sel.slice(3), 1); setSel('home'); redraw(); } }, 'DELETE') : null),
     /^alt/.test(sel) ? h('label', { class: 'kitrow' }, h('span', { class: 'gold' }, 'NAME'), h('input', { type: 'text', value: cur.name, maxLength: 16, onchange: e => set({ name: e.target.value.trim() || cur.name }) })) : null,
     pickRow('SHIRT', 'main'), pickRow('SECOND', 'dark'), pickRow('TRIM', 'trim'), pickRow('SHORTS', 'pants'),
+    // (Nov 30, from hockey) THE SHIRT BACK: number and name colours (AUTO = a colour that stands out on the shirt), number
+    // and letter styles, names on or off. Shown on the walkout screen, the goal card and the three stars.
+    autoRow('NUMBERS', 'num', numColor(Object.assign({}, teamPalette(id, sel), { numCol: null })), 'auto'),
+    autoRow('NAMES', 'nameCol', cur.num || numColor(Object.assign({}, teamPalette(id, sel), { numCol: null })), 'same as numbers'),
     h('div', { class: 'kitgrid' }, sel2('STYLE', 'style', styles), sel2('BANDS', 'helmet', helmets), sel2('GLOVES', 'gloves', gloves),
-      sel2('SOCKS', 'socks', Object.entries(GEAR_OPTS.socks)), sel2('SHIRT', 'fit', Object.entries(GEAR_OPTS.jersey)), sel2('SHORTS', 'shorts', Object.entries(GEAR_OPTS.shorts))),
+      sel2('SOCKS', 'socks', Object.entries(GEAR_OPTS.socks)), sel2('SHIRT', 'fit', Object.entries(GEAR_OPTS.jersey)), sel2('SHORTS', 'shorts', Object.entries(GEAR_OPTS.shorts)),
+      sel2('NUMBER', 'numStyle', NUM_STYLES),
+      h('label', { class: 'kitrow' }, h('span', { class: 'gold' }, 'NAMES'), h('select', { onchange: e => set({ nameOn: e.target.value === 'on' }) }, [['on', 'On the back'], ['off', 'No names']].map(([v, n]) => h('option', { value: v, selected: (cur.nameOn !== false) === (v === 'on') }, n)))),
+      sel2('LETTER', 'nameStyle', NUM_STYLES)),
+    (() => { const jb = typeof jerseyBackCanvas === 'function' ? jerseyBackCanvas(id, sel, 'STRIKER', 9) : null; if (!jb) return null;   // the shirt back, as it will look
+      const cv = h('canvas', { width: jb.width, height: jb.height, class: 'px', style: { width: (jb.width * 2) + 'px', height: (jb.height * 2) + 'px', display: 'block', margin: '6px auto', imageRendering: 'pixelated' } });
+      cv.getContext('2d').drawImage(jb, 0, 0); return h('div', { style: { textAlign: 'center' } }, h('div', { class: 'muted', style: { fontSize: '7px' } }, 'SHIRT BACK'), cv); })(),
     h('div', { class: 'hint', 'data-help': 'Every player wears the same kit: shirt, shorts, socks, headbands and gloves come from it. Boots, boot stripes, shin pads, sock tape, extras and the keeper\'s shirt and gloves stay personal. Pick tonight\'s kit on the pre-game screen.' }, 'The whole team wears it alike · pick tonight\'s kit before each game.'));
 }

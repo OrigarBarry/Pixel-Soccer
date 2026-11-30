@@ -234,9 +234,16 @@ function drawGoalCard() {
   } else if (G.ast.length) text('A: ' + G.ast.map(a => a.split(' ')[0]).join(', '), tx, y + 18, tc, 6, 'left', null);
   if (G.special.length) {
     const sp = G.special[Math.floor(G.t / 70) % G.special.length];
-    const sw = sp.length * 8 + 16, sx = (SW - sw) / 2, sy = y - 18;
+    const sw = textW(sp, 8) + 16, sx = (SW - sw) / 2, sy = y - 18;
     ctx.fillStyle = ((G.t >> 3) & 1) ? '#ffd23f' : '#ffe98a'; ctx.fillRect(sx, sy, sw, 14);
     text(sp, SW / 2, sy + 3, '#2a1a00', 8, 'center', null);
+  }
+  // (Nov 30, from hockey) his shirt back with his name and number, on the right when the text leaves room for it
+  if (!short && typeof matchJerseyBack === 'function') {
+    const line2 = (G.seasonGoals != null ? `${ORD(G.gameGoals)} GOAL TONIGHT — ${ORD(G.seasonGoals)} THIS SEASON` : `${ORD(G.gameGoals)} GOAL TONIGHT`).toUpperCase();
+    const need = Math.max(textW(`#${G.num} ${G.name}`, 8), textW(line2, 6), textW(G.ast.length ? 'ASSISTS: ' + G.ast.join(', ') : 'UNASSISTED', 6), textW('GOAL!', 12));
+    const jb = tx + need + 6 <= x + w - CJ_W - 4 ? matchJerseyBack(G.team, G.pl ? G.pl.last : G.name, G.num) : null;
+    if (jb) { ctx.imageSmoothingEnabled = false; ctx.drawImage(jb, x + w - CJ_W - 3, y + 4); }
   }
   if (G.t > 30) text('ANY KEY: SKIP', SW - 8, y - 9, 'rgba(255,255,255,.5)', 6, 'right', null);
 }

@@ -621,7 +621,13 @@ function outroStarCard(c, f, w, h, l, i, L) {
   for (let k = 0; k < n; k++) if ((f + k * 9) % 40 < 34) jbStar(c, x0 + k * gap, h * 0.17, ss, col);
   jbTxt(c, ['FIRST', 'SECOND', 'THIRD'][i] + ' STAR', w / 2, h * 0.34, col, sz * 2, true, w * 0.8);
   c.fillStyle = T.main; c.fillRect(w * 0.06, h * 0.47, w * 0.88, h * 0.2); c.fillStyle = T.trim || '#fff'; c.fillRect(w * 0.06, h * 0.65, w * 0.88, h * 0.02);
-  jbTxt(c, '#' + l.num + ' ' + l.name.toUpperCase(), w / 2, h * 0.52, lum(T.main) > 0.55 ? '#141832' : '#ffffff', sz * 2, true, w * 0.84);
+  // (Nov 30, from hockey) his shirt back (name and number) standing on the left end of the ribbon; the name moves over to make room
+  const jb = typeof matchJerseyBack === 'function' ? matchJerseyBack(l.team, String(l.name).split(' ').slice(-1)[0], l.num) : null;
+  let nx = w / 2, nw = w * 0.84;
+  if (jb) { const k = Math.max(1, Math.floor(h * 0.3 / 46)), jx = Math.round(w * 0.08), jy = Math.round(h * 0.67 - 46 * k);
+    c.imageSmoothingEnabled = false; c.drawImage(jb, jx, jy, CJ_W * k, 46 * k);
+    const left = jx + CJ_W * k + w * 0.02; nx = (left + w * 0.94) / 2; nw = w * 0.94 - left - w * 0.02; }
+  jbTxt(c, '#' + l.num + ' ' + l.name.toUpperCase(), nx, h * 0.52, lum(T.main) > 0.55 ? '#141832' : '#ffffff', sz * 2, true, nw);
   const line = typeof starStat === 'function' ? String(starStat(l, l.pos) || '').toUpperCase() : '';
   if (line) jbTxt(c, line, w / 2, h * 0.73, '#ffffff', sz, true, w * 0.9);
   if (l._why) jbTxt(c, String(l._why).toUpperCase(), w / 2, h * 0.84, '#9aa3c7', sz, true, w * 0.9);

@@ -223,10 +223,21 @@ function drawBigBoard(c, w, h, cfg) {
     const W1 = S.walk.cur, T = TEAM[W1.t], nm = String(W1.name).slice(0, Math.floor(bw / 4));
     c.fillStyle = T.dark; c.fillRect(x, y, bw, bh); c.fillStyle = T.main; c.fillRect(x, y, bw, 7); c.fillRect(x, y + bh - 3, bw, 3);
     pText(c, 'NOW STARTING', x + bw / 2 - pTextW('NOW STARTING') / 2, y + 1, lum(T.main) > 0.6 ? '#141832' : '#ffffff');
-    drawEmblemPix(c, T, x + 6, y + bh / 2 - 6);
-    const n = '#' + W1.num; pText(c, n, x + bw / 2 - pTextW(n, 3) / 2 + 6, y + 12, '#ffd23f', 3);
-    pText(c, nm, x + bw / 2 - pTextW(nm) / 2 + 6, y + 31, '#ffffff');
-    pText(c, W1.role, x + bw / 2 - pTextW(W1.role) / 2 + 6, y + 38, '#9fd0ff');
+    // (Nov 30, from hockey) his shirt back, name and number, in tonight's kit; the name and role beside it
+    const jb = typeof matchJerseyBack === 'function' && bh >= 56 ? matchJerseyBack(W1.t, W1.name, W1.num) : null;
+    if (jb) {
+      const jy = y + 8 + Math.max(0, Math.floor((bh - 11 - 46) / 2)), tx0 = x + CJ_W + 2, tw0 = bw - CJ_W - 4;
+      c.drawImage(jb, x + 1, jy);
+      const nm2 = String(W1.name).slice(0, Math.floor(tw0 / 4)), n = '#' + W1.num, role = String(W1.role).slice(0, Math.floor(tw0 / 4));
+      pText(c, n, tx0 + tw0 / 2 - pTextW(n, 2) / 2, y + 14, '#ffd23f', 2);
+      pText(c, nm2, tx0 + tw0 / 2 - pTextW(nm2) / 2, y + 30, '#ffffff');
+      pText(c, role, tx0 + tw0 / 2 - pTextW(role) / 2, y + 38, '#9fd0ff');
+    } else {
+      drawEmblemPix(c, T, x + 6, y + bh / 2 - 6);
+      const n = '#' + W1.num; pText(c, n, x + bw / 2 - pTextW(n, 3) / 2 + 6, y + 12, '#ffd23f', 3);
+      pText(c, nm, x + bw / 2 - pTextW(nm) / 2 + 6, y + 31, '#ffffff');
+      pText(c, W1.role, x + bw / 2 - pTextW(W1.role) / 2 + 6, y + 38, '#9fd0ff');
+    }
   } else if (S.walk) {
     const T = TEAM[S.match ? S.match.home ?? 0 : 0], l1 = S.walk.first ? 'WELCOME' : ['', '1ST', '1ST', '2ND'][Math.min(3, S.period)] + ' HALF', l2 = S.walk.first ? 'YOUR TEAMS!' : 'COMING UP';
     c.fillStyle = T.dark; c.fillRect(x, y, bw, bh);

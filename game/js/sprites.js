@@ -414,7 +414,10 @@ function drawSkaterBody(p, K) {   // K: a keeper's kit ({ C, glove, hands }): th
     // shoulder yoke and shoulder caps over the arms, then the number
     ctx.fillStyle = sleeveColor(C, 0); px(-8, -20, 16, 2);
     ctx.fillStyle = darker(sleeveColor(C, 0), 0.18); px(-8, -18, 2, 1); px(6, -18, 2, 1);
-    ctx.fillStyle = C.main; px(-5, -18, 10, 6); drawDigits(ctx, p.num, 0, -17, 1, numColor(C));
+    ctx.fillStyle = C.main; px(-5, -18, 10, 6);
+    { const nc = numColor(C), ns = C.numStyle;                         // (Nov 30, from hockey) the kit's number style: plain, shadow or outline
+      if (ns === 'shadow' || ns === 'outline') { const oc = numEdge(C, nc); if (ns === 'shadow') drawDigits(ctx, p.num, 1, -16, 1, oc); else for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) drawDigits(ctx, p.num, dx, -17 + dy, 1, oc); }
+      drawDigits(ctx, p.num, 0, -17, 1, nc); }
     ctx.fillStyle = 'rgba(0,0,0,.10)'; px(-1, -12, 2, 1);
     { const pa = typeof teamPatch === 'function' ? teamPatch(C) : null; if (pa && pa.big) { ctx.fillStyle = pa.c; px(-3, -12, 6, 1); } }   // a large patch deal: the sponsor's bar on the back too
     ctx.restore();

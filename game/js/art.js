@@ -67,10 +67,12 @@ function teamPalette(t, away) {
   const gold = (kit.gold != null ? kit.gold : t.trim === 'gold') ? '#f2c230' : null;                 // account unlock: gold jersey trim
   const M = kit.main, D = kit.dark;
   const trim = gold || (colorDist(kit.trim, M) < 40 ? (lum(M) > 0.5 ? (colorDist(D, M) > 60 ? D : '#141832') : '#ffffff') : kit.trim);
-  return Object.assign(base, { main: M, dark: D, trim, pants: kit.pants || shade(t.colors.s, -0.35), helm: D });   // SOCCER: a kit can set its own shorts colour
+  return Object.assign(base, { main: M, dark: D, trim, pants: kit.pants || shade(t.colors.s, -0.35), helm: D,   // SOCCER: a kit can set its own shorts colour
+    numCol: kit.num || null, numStyle: kit.numStyle || 'plain', nameOn: kit.nameOn !== false, nameCol: kit.nameCol || null, nameStyle: kit.nameStyle || 'outline' });   // (Nov 30, from hockey) the shirt back: number colour and style, names on/off, name colour and style
 }
 // number colour that contrasts with the jersey
 function numColor(C) {
+  if (C.numCol) return C.numCol;                                   // (Nov 30, from hockey) a kit can set its own number colour
   const lm = lum(C.main);
   if (Math.abs(lum(C.trim) - lm) > 0.35) return C.trim;
   if (Math.abs(lum(C.dark) - lm) > 0.35) return C.dark;
@@ -267,6 +269,8 @@ function drawEmblemPlain(c, t, x0, y0, ps) {
   }
 }
 
+// the edge colour for a shadowed / outlined number: the kit's second colour if it stands apart, else near-black or white (Nov 30, from hockey)
+function numEdge(C, nc) { if (colorDist(C.dark, nc) > 70 && colorDist(C.dark, C.main) > 50) return C.dark; return lum(nc) > 0.5 ? '#141832' : '#ffffff'; }
 // ---------- 3x5 digits for jersey backs
 const DIGITS = ['111101101101111', '010110010010111', '111001111100111', '111001111001111', '101101111001001',
                 '111100111001111', '111100111101111', '111001001010010', '111101111101111', '111101111001111'];
