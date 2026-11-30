@@ -11,7 +11,7 @@ The two reports below were written before this repository existed and were first
 - **Fixed on the way:** on grass a ball could now stop dead inside a keeper box, where only the keeper may go, and the keeper didn't come for a ball that wasn't rolling towards his goal (one test match had the ball sit there for most of a half). Keepers now always collect a dead ball in their own box.
 - Tested: rolling distances on all four pitches, chips and driven balls landing, curled passes, about 60 computer matches across the pitches (goals 4 to 6 a match, same as before; the ball never stuck after the fix), zero page errors.
 - Page versions: built on the other chat's **1796081424-47bc** (aimed throw-ins, set pieces), published **1796082367-afe8**. To roll back just this, republish 1796081424-47bc, or simply pick CLASSIC in BALL FEEL.
-- For the developer chat: notes/conversion-notes.md, Round 20.
+- For the developer chat: notes/conversion-notes.md, Round 21.
 
 ## 30 Nov 2026, night (Pixel Soccer project chat, not a nightly run): set pieces, part 2
 
