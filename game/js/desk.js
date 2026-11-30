@@ -755,7 +755,7 @@ function deskScript(save) {
     const fact = `The ${nick} ${won ? 'beat' : 'fell to'} the ${opp.nick || opp.name} ${Math.max(us, them)}-${Math.min(us, them)}${ex} last time out.`;
     const take = won ? (m >= 4 ? pick(['NOW THAT is soccer! Balls on net, bodies in front. Beautiful!', 'A beating like that? Somebody call the other team a taxi!', 'That was a clinic, folks. Write it down, kids!'])
         : m === 1 ? pick(['A win\'s a win. Ugly ones count the same, believe me.', 'Close one! My blood pressure says thanks for nothing.', 'Grit! That\'s grit right there. You can\'t teach that.'])
-        : pick(['Solid. Simple. Get it wide, go to work. That\'s how you do it.', 'Two points in the bank. Now don\'t get fat and happy!']))
+        : pick(['Solid. Simple. Get it wide, go to work. That\'s how you do it.', 'Three points in the bank. Now don\'t get fat and happy!']))
       : (m >= 4 ? pick(['Embarrassing! I\'d have them running laps till Tuesday.', 'Nobody showed up. Not the forwards, not the D, nobody!', 'Burn the tape. Then burn the tape of the tape.'])
         : pick(['Tough one. You lose the battles, you lose the game. Simple.', 'Shake it off. Next shift, next game, let\'s go!', 'Close, but close only counts in horseshoes, buddy.']));
     say(fact, take);
@@ -763,6 +763,28 @@ function deskScript(save) {
     let s = 0; for (let i = mine.length - 1; i >= 0; i--) { const g = mine[i], u2 = g.home === user.id ? g.hs : g.as, t2 = g.home === user.id ? g.as : g.hs; if ((u2 > t2) === won) s++; else break; }
     if (s >= 3) say(`That's ${s} ${won ? 'wins' : 'losses'} in a row for the ${nick}.`, won ? pick(['They\'re rolling! Don\'t touch a thing. Not the lines, not the socks, NOTHING.', 'Hot streak! Ride it till the wheels come off!']) : pick(['Rough patch. Time to simplify. Clear it, play it long, win your tackles.', 'Somebody in that room needs to stand up and say ENOUGH.']));
   }
+  // (Nov 30, Barry) the referee setting: on STRICT the refs are card-happy, on LENIENT they let everything go
+  const refSet = typeof S !== 'undefined' && S.ref ? S.ref : 'NORMAL';
+  if (refSet !== 'NORMAL' && rng() < 0.35) {
+    if (refSet === 'STRICT') say(pick(['The referees in this league have been VERY busy with the cards lately.', 'Another night, another referee who brought a full pack of yellow cards.', 'They tell me the referees are being asked to be "strict" this season.']),
+      pick(['Strict? They booked a guy for SNEEZING! I saw it!', 'You breathe on a man in this league, it\'s a yellow. Two breaths, you\'re off!', 'I got a yellow card at the grocery store. Reaching for the last loaf. Refs are everywhere!', 'Let them PLAY, ref! It\'s a contact sport! ...Mostly!']));
+    else say(pick(['The referees have been letting a LOT go lately.', 'I\'m told the referees are on a "let them play" kick this season.', 'Not a lot of whistles from the referees this week.']),
+      pick(['Let them play? A guy got tackled into the second row and the ref gave a THUMBS UP!', 'That\'s real soccer! I want to see some MUD on those shirts!', 'The ref swallowed his whistle. I hope he\'s okay. Somebody check on him.', 'Finally! A ref who understands the beautiful game is also a little bit ugly!']));
+  }
+  // (Nov 30, Barry) your new kit: the show after you change your look in the Look Studio, Bone has thoughts (and he envies a loud kit)
+  { const kits = teamKits(user), all = [kits.home, kits.away].concat(kits.alts || []);
+    const sig = JSON.stringify([user.colors, user.emblem, user.logo || null, user.kits || null]), names = all.map(k => k.name);
+    const L = save.ptLook || (save.ptLook = { sig, day, names, react: null });
+    if (L.day !== day) { L.react = L.sig !== sig ? { newKit: names.find(nm => !(L.names || []).includes(nm)) || null } : null; L.sig = sig; L.names = names; L.day = day; }
+    if (L.react) {
+      const hsl = hx => { const [r, g, b] = hexRgb(hx).map(v => v / 255), mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn; return { s: d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1)), l }; };
+      const loudOf = k => { const a = hsl(k.main || '#888888'), b = hsl(k.trim || '#888888'); return (a.s > 0.7 && a.l > 0.3 && a.l < 0.75 ? 1 : 0) + (b.s > 0.7 && b.l > 0.3 && b.l < 0.8 ? 0.5 : 0) + (/tiger|zigzag|stars|flame|camo|lumberjack|checker/i.test(k.style || '') ? 1 : 0); };
+      const kitNew = L.react.newKit && all.find(k => k.name === L.react.newKit), loudest = all.slice().sort((a, b) => loudOf(b) - loudOf(a))[0], focus = kitNew || loudest, loud = loudOf(focus) >= 1.5;
+      say(kitNew ? `The ${nick} have a brand-new kit this week: the ${kitNew.name}.` : pick([`The ${nick} have a new look this week.`, `Fresh look for the ${nick}, folks. New colours, new kits.`]),
+        loud ? pick([`Look at the ${focus.name}! FINALLY, a team that dresses like me!`, `The ${focus.name}? I'm jealous. I'm genuinely jealous. Where'd they get that fabric?`, `That ${focus.name} has more courage than half this league. I want one in a suit.`, `Now THAT is a kit! If they need a model, I'm free Tuesdays.`])
+          : pick(['Nice. Clean. A little boring. Call me, I\'ve got ideas.', 'Smart look. Needs more sequins, but smart.', 'Very tasteful. I hate it. No, I respect it. I hate that I respect it.', 'Classy! Somebody in that front office owns a beige sweater, I can tell.']));
+      if (loud) lines.push([0, pick(['Bone, please don\'t contact their kit designer.', 'He\'s already drafted a letter to their kit man.', 'And the Bone-ification of the league begins.', 'If he shows up in that pattern next week, I quit.'])]);
+    } }
   // the breakout player of the week (every 7th show): the biggest jump on your club
   if (day % 7 === 0 && typeof devBreakout === 'function') { const bo = devBreakout(save); if (bo) lines.push([0, `Breakout player of the week: #${bo.p.num} ${bo.p.first} ${bo.p.last}, up ${bo.g} overall in a week!`], [1, pick(['That kid is putting in the WORK. Love it!', 'Somebody is staying late at practice. Beautiful!'])]); }
   // tonight's guest (an interview booked from a player's profile or the SPONSORS & GM screen)
@@ -785,6 +807,19 @@ function deskScript(save) {
   const lead = T(order[0]);
   say(`The ${lead.nick || lead.name} sit on top of the league at ${recordStr(se.standings[lead.id])}. The ${nick} are ${ordinal(pos)} of ${n}.`,
     pos === 1 ? pick(['Top of the heap! Now stay humble and keep working.', 'First place! Enjoy it for five seconds. Okay, back to work.']) : pos <= n / 3 ? pick(['Right in the mix. I like it. I like it a lot.', 'Contender talk! Keep it coming!']) : pos <= (2 * n) / 3 ? pick(['Middle of the pack. Nobody remembers the middle of the pack.', 'Gotta climb! Every shift, every game.']) : pick(['Basement dwellers. Hey, there\'s nowhere to go but up!', 'Rebuild? Rebuild THIS. Go win a soccer game!']));
+  // (Nov 30, Barry) THE GOLDEN BOOT RACE: the league's top scorers, every third show once goals have been scored
+  if (day % 3 === 1 && se.stats) {
+    const top = Object.entries(se.stats).map(([pid, st]) => ({ p: save.players[pid], g: (st.reg || {}).g || 0, gp: (st.reg || {}).gp || 0 }))
+      .filter(x => x.p && x.g > 0).sort((a, b) => b.g - a.g || a.gp - b.gp).slice(0, 3);
+    if (top.length >= 2) {
+      const tn = x => { const t2 = x.p.teamId != null && save.teams[x.p.teamId]; return t2 ? (t2.abbr || t2.nick) : ''; };
+      const lead = top[0], mineIn = top.find(x => x.p.teamId === user.id);
+      say(`The Golden Boot race: ${top.map((x, i) => `${i + 1}. ${x.p.first ? x.p.first[0] + '. ' : ''}${x.p.last} (${tn(x)}) ${x.g}`).join(', ')}.`,
+        mineIn ? pick([`${mineIn.p.last}! One of OURS in the race! Feed him the ball, boys!`, `Look who's in there: ${mineIn.p.last}! Golden boots for my guy!`, `${mineIn.p.last} in the Golden Boot race! I'll buy him the gold boots myself.`])
+          : top[0].g - top[1].g >= 3 ? pick([`${lead.p.last} is running away with it! Somebody mark that man!`, `${lead.p.last} is in a league of his own. Literally. Same league, but you know what I mean.`])
+          : pick(['Tight race! Every goal counts now!', 'Neck and neck! I love a race. I love a boot. I love a GOLDEN boot.', 'Anybody\'s Golden Boot! Get your shooting boots on, boys!']));
+    }
+  }
   // injuries on your team
   const inj = teamScout(save, user).inj;
   if (inj.length) say(`Injury report: ${inj.slice(0, 2).map(x => x.p.last + ' (' + x.g + ' game' + (x.g > 1 ? 's' : '') + ')').join(', ')} out for the ${nick}.`, pick(['Get well soon. We need you back out there!', 'Next man up. That\'s soccer.']));
