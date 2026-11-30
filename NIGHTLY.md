@@ -2,6 +2,14 @@
 
 The two reports below were written before this repository existed and were first kept in the Claude project (claude/pixel-soccer-nightly.md). From 25 Nov 2026 the nightly run writes here.
 
+## 30 Nov 2026, afternoon (Pixel Soccer project chat, not a nightly run)
+
+**Short version:** a big polish round, all published and tested (zero errors). The pitch is now the 3v3 tour size (40 x 30 yards) with one keeper box per goal. Tackling has arcade rules and a new REFEREE setting (Lenient / Normal / Strict). Players run with real footwork (planted feet, touches in stride, plant-and-swing kicks) and show foot "tells" before jukes and slide tackles, side-on when running across. Boots are wider, with six boot styles that each have their own kick sound (Sock boots unlock at 15 Quick Play wins, Street boots at 3 Daily Challenge wins, each with a "new boots" reveal). Shirts have names and numbers on the back with number styles per kit. Keepers now come out and catch crosses, shouting "KEEPER'S!".
+- Pictures: [pitch](nightly/2026-11-30/pitch-40x30.png), [footwork](nightly/2026-11-30/footwork-strip.png), [side-on run](nightly/2026-11-30/side-on-run.png), [referee setting](nightly/2026-11-30/referee-setting.png), [boot styles](nightly/2026-11-30/boot-styles.png), [boot reveal](nightly/2026-11-30/boot-reveal.png), [shirt backs](nightly/2026-11-30/jersey-backs.png), [kit editor](nightly/2026-11-30/kit-editor-shirt-back.png).
+- Tested: about 40 computer-vs-computer matches across the rounds (3 to 5 goals a match), keyboard-played matches, the Settings and kit screens, unlock checks.
+- Page versions: started from **1795672662-d6e8**; published 1796072672-858f, 1796073560-5f58, 1796075173-5f95, 1796075638-ac8c, 1796075763-672f, 1796076084-a94e and **1796076691-ff7b** (live). To roll back everything, republish 1795672662-d6e8.
+- For the developer chat: details in notes/conversion-notes.md, Round 17.
+
 ## 25 Nov 2026, evening (Pixel Soccer project chat, not a nightly run)
 
 **Short version:** bigger goals, as Barry asked: about 20% wider and taller. Keepers reach further to match, so a good keeper can still get across to the posts, and only keepers with good reflexes jump high enough for the top of the bar. Goals went from about 5 to about 6 a match. Published, zero errors.
