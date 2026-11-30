@@ -10,16 +10,25 @@ The nightly run takes the top unticked item under "Next up". Barry and his chats
   - [x] **Highlights kept until you delete them:** *(done 24 Nov, version 1795571007-98ff)* with DELETE and SELECT in League History > Highlights (legacy.js, present.js, league.js).
   - [x] **"While you were away" card:** *(done 24 Nov, version 1795571054-dfe0)* everything that happened since you last looked, biggest moments first (ui2.js).
   - [x] **Jersey backs:** *(done 30 Nov, version 1796076084-a94e)* a player's shirt back with his name and number on cards, captions and the scoreboard; each kit picks its number style (plain, shadow, outline) and colour (clubjersey.js, sprites.js, art.js, scenery.js, broadcast.js, present.js).
-  - [x] **The Look Studio:** *(done 30 Nov, version 1796077705-eef0)* one screen for identity, colours, kits, player gear, stadium and saved looks with share codes (studio.js); also used by My Club.
+  - [x] **The Look Studio:** *(done 30 Nov, version 1796077705-eef0)* one screen for identity, colours, kits, player gear, stadium and saved looks with share codes (studio.js); also used by My Club. Its IDENTITY tab also holds the club's TERRACE CHANT picker (30 Nov evening, 1796079934-20f4).
   - [ ] **Broadcast desk:** hockey's PUCK TALK show has grown a lot (much more banter and audio). Check what soccer's desk shows today and port what fits, rewritten for soccer (desk.js, deskaudio.js, deskbanter.js, a big job).
   - Skipped (hockey only): fight changes (players fired up / rattled after a fight).
 
-- [ ] **Football feel:** ball physics, first touch, keeper positioning and saves, set pieces, crowd and chants. *(from the old list)*
+- [ ] **Football feel** *(from the old list)*, piece by piece:
+  - [x] **Keeper positioning and saves:** one keeper box he plays in (30 Nov, 1796072672-858f); keepers come out and catch crosses with a shouted "KEEPER'S!" and a crowd OOOH (30 Nov, 1796076691-ff7b and 1796077087-0cbf).
+  - [x] **First touch:** take a pass in your stride by holding a direction (30 Nov, 1796077618-a2c4).
+  - [x] **Crowd and chants:** OLE! on passing moves, the thunder clap for home corners, football shouts (30 Nov, 1796077429-f169); **every club has its own sung chant** (8 original tunes), fans pick theirs in CUSTOMIZE > IDENTITY > TERRACE CHANT (30 Nov evening, 1796079934-20f4).
+  - [x] **Set pieces:** you aim your own corners and free kicks (near post / far post / penalty spot, or SHOOT from a close free kick), a teammate attacks the spot, and a two-man wall lines up for close free kicks (30 Nov evening, 1796079934-20f4).
+  - [ ] **Ball physics:** still open. Ideas: a bouncing ball that skids and checks up on the grass, spin that curls a pass, headers and volleys off a bounce, the ball slowing more in a wet-weather match. Friction 0.983 is agreed with Barry: don't change it without asking.
 
 ## Ask Barry first
-(Nothing waiting. Barry answered the four questions on 24 Nov, see "Barry's decisions" below.)
+- **Free-kick practice:** a "training ground" mode to practise aiming free kicks and corners against a wall and keeper. (Idea from the 30 Nov evening chat.)
+- **Aimed throw-ins:** pick a target for throw-ins the way you do for corners.
+- **Computer set pieces shown:** let the player see the computer's chosen target ring a moment before it delivers, so defenders can react.
 
 ## Barry's decisions
+- 30 Nov 2026: **Club chants:** each club's fans sing their own short chant with its own melody; a franchise's fans pick theirs. **Set pieces you control:** aim corners and free kicks near post / far post / short (penalty spot). Both done (1796079934-20f4).
+- 30 Nov 2026: **Boot styles are cosmetic only**, each with its own kick sound; Claude picked the unlocks (Sock boot 15 Quick Play wins, Street 3 Daily wins) and colours. A boot reveal pop-up on unlock. **Keeper's shout** as a real voice plus a crowd ooh. Done.
 - 30 Nov 2026: **Pitch = the 3v3 tour chart, 40 x 30 yards**, 5-yard centre circle. **One keeper box** that wraps the goal (goals stay the bigger size); only the keeper plays in it. Done.
 - 30 Nov 2026: **Arcade contact + a referee setting** (Lenient / Normal / Strict): clean slides knock the ball loose and trip the dribbler legally; man first, from behind or late is a foul; not every foul is a card. Done.
 - 30 Nov 2026: **Full footwork pass**: real run cycle, touches in stride, plant-and-swing kick, readable foot tells before jukes and slides. Done.

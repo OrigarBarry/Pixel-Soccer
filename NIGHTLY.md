@@ -2,6 +2,16 @@
 
 The two reports below were written before this repository existed and were first kept in the Claude project (claude/pixel-soccer-nightly.md). From 25 Nov 2026 the nightly run writes here.
 
+## 30 Nov 2026, evening (Pixel Soccer project chat, not a nightly run)
+
+**Short version:** two things Barry asked for, published and tested (zero errors). **Set pieces you aim:** on your corners and close free kicks, target rings appear in the box; LEFT / RIGHT picks near post, far post or the penalty spot (or SHOOT from a close free kick), SHOOT or LOFT sends it, PASS still plays it short. Your nearest teammate runs onto the spot you picked. Close free kicks get a two-man wall. **Club chants:** every club's fans sing their own short chant (8 original tunes, with the club's name in the words) when the crowd gets going and after goals; the away end sings theirs too. You pick yours in CUSTOMIZE > IDENTITY > TERRACE CHANT, with a HEAR IT button.
+- Pictures: [free kick: aiming and the wall](nightly/2026-11-30/free-kick-aim-and-wall.png), [picking the chant](nightly/2026-11-30/studio-terrace-chant.png); sound: [club chants](nightly/2026-11-30/club-chants.mp3).
+- **The Look Studio chat published (version 1796077705-eef0) in the middle of this round.** This chat synced its files first, merged, and moved the chant picker into the new studio (the old team editor where it first went is no longer used). The studio now also keeps the chant when it saves, and so does teamIdentity(), so the picked chant reaches the match.
+- Tested: 8 + 5 + 3 computer-vs-computer matches on the merged build and 8 on the live build side by side (about 3 to 4 goals a match on both; the difference is normal match-to-match swing), keyboard set-piece tests, the studio chant picker (pick, save, carried into the match). Zero page errors; no restart stalls (the longest pause, about 13 s, happens on the old build too: a penalty).
+- Page versions: started from **1796077705-eef0**, published **1796079934-20f4** (live). To roll back, republish 1796077705-eef0.
+- Still open: see NIGHTLY-LIST.md (ball physics, the broadcast desk; three new ideas under "Ask Barry first").
+- For the developer chat: details in notes/conversion-notes.md, Round 19.
+
 ## 30 Nov 2026, late afternoon (Pixel Soccer project chat, not a nightly run)
 
 **Short version:** your team's whole look is now in one place, the **Look Studio**, like in Pixel Hockey. On the season hub, **CUSTOMIZE** opens it (GEAR opens it on the Player Gear tab). Tabs: IDENTITY (name, crest, badge), COLOURS, KITS (each kit's colours, shirt back and details, plus a pattern picker shown on a player), PLAYER GEAR (each player, with presets shown on him), STADIUM and SAVED LOOKS (keep whole looks on your account, share them as a code). The preview shows the team, the shirt back, or your kit ON THE PITCH next to any opponent, with a warning when the two are hard to tell apart. Nothing changes until SAVE. My Club uses the same studio, so club players can each have their own boots and look, and the club wears full home / away / alternate kits.
