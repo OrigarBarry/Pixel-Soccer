@@ -142,6 +142,7 @@ Barry's answers (Nov 30): pitch 40 x 30 yards; one keeper box wrapping the goal 
 - **Foot tells (gameplay):** CPU slides are now telegraphed: p.windUp kind 'slide' for 14 / 10 / 6 frames (Easy / Normal / Hard; the '!' only where the difficulty shows tells): he sinks and plants his lead foot toward the carrier, then slides. A human who jukes during it gets the "read" bonus. Against a human defender the CPU plants before a juke (p.dkPrep, 12 / 9 / 6 frames): outside foot wide, opposite the cut (a stutter step for a dangle). Hurdling a slide draws a hop (p.hop).
 - **Tests:** 18 CPU matches (Normal 6+8, Lenient 4, Strict 4), a 70 s keyboard match on Strict, the Settings screen. Zero page errors, no stalled restarts. Goals about 3.0-4.5 a match. Normal: about 3 fouls and 2 cards a match; Lenient 2 fouls / 1 card; Strict about 4 fouls.
 - Old highlight clips were recorded on the narrower pitch, so they now play slightly off to the left.
+- **Wider boots** (Barry, Nov 30, version 1796073560-5f58: "a couple pixels wider, for clarity and more detail"). drawBoot is 7 wide (BOOT_W = LW + 4, was 5); the extra two are at the toe, which points outward, so the gap between the legs is unchanged. Detail: toe cap and shine, one lace on the instep, a 2-pixel side stripe mid-foot (kept apart from the lace so they don't merge into a white blob), a dark heel counter, three studs. Not yet checked: the gear screen's zoomed leg preview (needs a season loaded).
 
 ## Known leftovers / ideas
 The live to-do list is NIGHTLY-LIST.md in the Pixel-Soccer repo. Background:

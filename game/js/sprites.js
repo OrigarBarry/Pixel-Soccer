@@ -192,22 +192,28 @@ function drawLegsKit(C, G, LK, legs, sockOver) {
     drawBoot(lx, up, toe, sk, stripe, G);
   });
 }
-// SOCCER (Nov 24): a proper football boot, 5 wide and 3 tall: ankle collar, laces, a toe pointing outward, the
-// stripes on its side, and a sole with studs. lx = the leg's left edge (LW wide), up = how far the foot is lifted.
+// SOCCER: a proper football boot. (Nov 30, Barry: "a couple pixels wider, for clarity and room for detail": 5 -> 7
+// wide, the extra two at the toe, which points outward, so the legs keep their gap.) Rows, top down: ankle collar;
+// the upper sloping 2 down the instep with a lace; the foot (heel counter, 2-pixel side stripe, toe cap and shine);
+// the sole with three studs (they flash when the foot is up). lx = the leg's left edge (LW wide), up = the lift.
+const BOOT_W = LW + 4;
 function drawBoot(lx, up, toe, sk, stripe, G) {
-  const y = -up, x0 = toe < 0 ? lx - 2 : lx, w = LW + 2;                                         // the boot reaches 2 past the leg on the toe side
+  const y = -up, w = BOOT_W, x0 = toe < 0 ? lx - (w - LW) : lx;                                     // the boot reaches 4 past the leg on the toe side
+  const at = k => toe < 0 ? x0 + k : x0 + w - 1 - k;                                              // k pixels back from the toe tip
   const two = G && G.skates === 'twotone', retro = G && G.skates === 'retro', gold = G && G.skates === 'gold';
-  const upC = two ? '#eef1f6' : sk, loC = sk, hi = darker(sk, -0.3), dk = darker(sk, 0.35);
+  const upC = two ? '#eef1f6' : sk, loC = sk, hi = darker(sk, -0.3), cap = darker(sk, -0.12), dk = darker(sk, 0.35);
   ctx.fillStyle = dk; px(lx, y - 3, LW, 1);                                                      // the ankle collar
-  ctx.fillStyle = upC; px(lx, y - 2, LW, 1); px(toe < 0 ? lx - 1 : lx + LW, y - 2, 1, 1);        // the upper, over the instep
+  ctx.fillStyle = upC; px(lx, y - 2, LW, 1); px(at(w - LW - 2), y - 2, 1, 1); px(at(w - LW - 1), y - 2, 1, 1);   // the upper, down the instep
   ctx.fillStyle = retro ? '#eef1f6' : two ? '#c9ced8' : (lum(sk) > 0.6 ? '#3a3d48' : '#eef1f6');
-  px(lx + 1, y - 2, 1, 1);                                                                       // the laces
+  px(at(w - LW), y - 2, 1, 1);                                                                    // the laces (one bright cross on the instep)
   ctx.fillStyle = loC; px(x0, y - 1, w, 1);                                                      // the foot, toe to heel
-  ctx.fillStyle = hi; px(toe < 0 ? x0 : x0 + w - 1, y - 1, 1, 1);                                // the shine on the toe
-  if (stripe || retro) { ctx.fillStyle = retro ? '#eef1f6' : stripe; px(toe < 0 ? lx : lx + 1, y - 1, 2, 1); }   // the stripes on its side
+  ctx.fillStyle = cap; px(at(1), y - 1, 1, 1);                                                   // the toe cap
+  ctx.fillStyle = hi; px(at(0), y - 1, 1, 1);                                                    // ...and its shine
+  ctx.fillStyle = dk; px(at(w - 1), y - 1, 1, 1);                                                // the heel counter
+  if (stripe || retro) { ctx.fillStyle = retro ? '#eef1f6' : stripe; px(at(4), y - 1, 1, 1); px(at(5), y - 1, 1, 1); }   // the stripes, mid-foot (clear of the laces)
   ctx.fillStyle = darker(sk, 0.55); px(x0, y, w, 1);                                             // the sole
-  ctx.fillStyle = up ? '#c9ced8' : 'rgba(255,255,255,.35)'; px(x0 + 1, y, 1, 1); px(x0 + 3, y, 1, 1);   // studs (they flash when the foot is up)
-  if (gold && ((S.t >> 4) & 1)) { ctx.fillStyle = '#fff6c0'; px(toe < 0 ? x0 + 1 : x0 + w - 2, y - 1, 1, 1); }
+  ctx.fillStyle = up ? '#c9ced8' : 'rgba(255,255,255,.35)'; px(at(1), y, 1, 1); px(at(3), y, 1, 1); px(at(5), y, 1, 1);   // studs
+  if (gold && ((S.t >> 4) & 1)) { ctx.fillStyle = '#fff6c0'; px(at(1), y - 1, 1, 1); px(at(w - 2), y - 2 + (LW > 2 ? 0 : 1), 1, 1); }   // gold boots glint
 }
 // how far the shirt comes in at row j (of h): full at the chest, 3 pixels in on each side at the waist (the shorts' width)
 const waistIn = (j, h) => Math.max(0, Math.min(3, Math.round((j - (h - 6)) * 0.75)));
