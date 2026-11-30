@@ -3,7 +3,8 @@
 The nightly run takes the top unticked item under "Next up". Barry and his chats edit this list. Anything under "Ask Barry first" is never built until Barry decides.
 
 ## Next up
-- [ ] **From Pixel Hockey (compared 24 Nov with hockey page version 1795563867-b742), one at a time:**
+(Everything below is done as of 30 Nov night. New ideas go here or under "Ask Barry first".)
+- [x] **From Pixel Hockey (compared 24 Nov with hockey page version 1795563867-b742), one at a time:**
   - [x] **Real-name guard:** *(done 24 Nov, version 1795570671-461c)* generated players never share a full name with a famous real player. Hockey uses NHL names; soccer needs a list of famous footballers (realnames.js).
   - [x] **Small screen fixes:** *(done 24 Nov, version 1795570671-461c)* coach tips sized to the real text, never more than two pop-up messages piled up, help lines as "plain sentence, details underneath", side-screen captions and star card text that no longer wrap or get cut off (coach.js, broadcast.js, help.js, index.html).
   - [x] **Smaller saves that never lose anything:** *(done 24 Nov, version 1795570913-2b76: saves about 5x smaller; round-trip, old-save and storage tests pass in this browser; the account-storage path is hockey's, untested here)* season saves compressed (about 5 times smaller), and old records go to a "vault" instead of being deleted (store.js, league.js). Old saves must still load.
@@ -14,7 +15,7 @@ The nightly run takes the top unticked item under "Next up". Barry and his chats
   - [x] **Broadcast desk:** *(done 30 Nov, versions 1796080466-b614, 1796080584-1b6e, 1796080929-9a6f)* Barry's new co-hosts (Sterling; Deb, the youth-soccer mom; Skip, the groundsman; Todd; Brooke) with their own voices; T's and Mr Anderson's changing looks (Anderson sometimes in a club's shirt); a studio set that changes with the season; about four times the banter, dealt so jokes don't repeat; Bone reacts to your new kit; a Golden Boot race segment; referee-setting jokes; and in matches Deb and Skip call the big moments out loud (Settings > Audio: COMMENTARY VOICES on/off and volume).
   - Skipped (hockey only): fight changes (players fired up / rattled after a fight).
 
-- [ ] **Football feel** *(from the old list)*, piece by piece:
+- [x] **Football feel** *(from the old list)*, piece by piece:
   - [x] **Keeper positioning and saves:** one keeper box he plays in (30 Nov, 1796072672-858f); keepers come out and catch crosses with a shouted "KEEPER'S!" and a crowd OOOH (30 Nov, 1796076691-ff7b and 1796077087-0cbf).
   - [x] **First touch:** take a pass in your stride by holding a direction (30 Nov, 1796077618-a2c4).
   - [x] **Crowd and chants:** OLE! on passing moves, the thunder clap for home corners, football shouts (30 Nov, 1796077429-f169); **every club has its own sung chant** (8 original tunes), fans pick theirs in CUSTOMIZE > IDENTITY > TERRACE CHANT (30 Nov evening, 1796079934-20f4).
