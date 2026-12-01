@@ -2,6 +2,15 @@
 
 The two reports below were written before this repository existed and were first kept in the Claude project (claude/pixel-soccer-nightly.md). From 25 Nov 2026 the nightly run writes here.
 
+## 30 Nov 2026, late night (Pixel Soccer project chat, not a nightly run): headers, volleys and weather
+
+**Short version:** both of Barry's picks, published and tested (zero errors).
+- **Headers and volleys feel special.** A ball met in the air at goal gets its own move: a jumping HEADER (arms out, a dull leather THOCK and a grunt), a DIVING HEADER for a low ball (flat out, lands on the grass), a VOLLEY (leg high, a deep THUMP with a crack), a SCISSOR KICK at waist height (side-on in the air) and, now and then, a BICYCLE KICK when a ball comes over his head with his back to goal (upside down, the game stops for a beat, the crowd gasps). The acrobatic ones are harder to aim. Each has its own goal calls ("A BICYCLE KICK!!! GOAL OF THE SEASON!"). [Picture of the five moves](nightly/2026-11-30/headers-volleys-poses.png).
+- **Weather matches.** About one match day in three: **RAIN** (the pitch darker with puddles, rain falling and its hiss, the ball skids on and a pass rolls about a quarter further, slide tackles go further, keepers spill more) or a **HEAVY PITCH** (mud in the goalmouths and down the middle, flecks flying, the ball dies and rolls about a quarter shorter, barely bounces, everyone a step slower and tiring faster). The commentators mention it at kickoff. Season games show the **forecast** on the pre-match screen; Quick Play has a **WEATHER** pick (random or choose); **Settings > Gameplay > WEATHER** can keep every match clear. Your BALL FEEL settings are never changed: the weather sits on top for that match. Pictures: [rain](nightly/2026-11-30/weather-rain.png), [heavy pitch](nightly/2026-11-30/weather-heavy-pitch.png), [forecast](nightly/2026-11-30/weather-forecast.png), [Quick Play pick](nightly/2026-11-30/weather-quickplay.png).
+- Tested: 21 computer-vs-computer matches (6 clear-weather with the new moves, 5 rain, 5 heavy, 5 random): goals about 2.4 a match in rain, 3.8 heavy, 4.2 random; headers and volleys 2 to 3 a match; no stalled restarts; poses checked frame by frame; season forecasts and menus. Zero page errors.
+- Page versions: started from **1796082717-92a9**, published **1796083782-d2e6** (live). To roll back, republish 1796082717-92a9.
+- For the developer chat: notes/conversion-notes.md, Round 23.
+
 ## 30 Nov 2026, night (Pixel Soccer project chat, not a nightly run): the ball rolls like it's on grass
 
 **Short version:** the ball used to lose the same share of its speed every moment, which is how a puck slides on ice: quick passes faded fast, then the ball crept along for seconds. Now it rolls like a ball on grass: it holds its pace, then grips and stops. Passes still reach their man in the same time and roll about as far, but a hard pass now stops in about 2.5 seconds instead of 5.

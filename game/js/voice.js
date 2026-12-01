@@ -165,3 +165,10 @@ function keeperClaimFx(g, h) {
     if (typeof excite === 'function') excite(big ? 0.35 : 0.2);
   } catch (e) {}
 }
+
+// (Nov 30) a player's grunt of effort when he heads it ("HUH!"), in the same formant voice, a little different each time
+function strikeGrunt(vol = 0.35) {
+  if (!S.sound || S.demo || S.fastSim || typeof AC === 'undefined' || !AC || !master || typeof voiceBus === 'undefined') return;
+  try { stingBus(); const k = 0.85 + Math.random() * 0.3; let t = AC.currentTime + 0.01;
+    t = voiceNoise(t, ['n', 'h', 0.035], vol * 1.2); voiceVowel(t, ['v', 'er', 0.09, 175 * k, 140 * k], vol); } catch (e) {}
+}

@@ -14,6 +14,7 @@ const BODY_SX = 0.86, BODY_SY = 1.12;
 const BODY_BOX = { w: 84, h: 76, ox: 42, oy: 58 };   // sprite x -42..42, y -58..18 (arms up, a dive, the shadow)
 const BODY_OC = { cv: null, c: null };
 const bodyScale = () => {};
+let BODY_ROT = 0, BODY_LIFT = 0;                                  // (Nov 30) set by drawSkater for diving headers and bicycle kicks
 function drawBodyFit(x, y, draw) {
   const keep = ctx, keepTo = toPSprite;
   if (typeof document === 'undefined' || !keep || !keep.getTransform) return draw();
@@ -26,6 +27,7 @@ function drawBodyFit(x, y, draw) {
   if (dark) { oc.setTransform(1, 0, 0, 1, 0, 0); oc.globalAlpha = 1; oc.globalCompositeOperation = 'source-atop'; oc.fillStyle = '#04050c'; oc.fillRect(0, 0, BODY_BOX.w, BODY_BOX.h); oc.globalCompositeOperation = 'source-over'; }
   const sm = keep.imageSmoothingEnabled;
   keep.setTransform(m.a * BODY_SX, m.b, m.c, m.d * BODY_SY, m.e, m.f); keep.imageSmoothingEnabled = false;
+  if (BODY_ROT || BODY_LIFT) { keep.translate(0, -12 - BODY_LIFT); keep.rotate(BODY_ROT); keep.translate(0, 12); }   // (Nov 30) tipped about his middle, up in the air
   keep.drawImage(BODY_OC.cv, -BODY_BOX.ox, -BODY_BOX.oy);
   keep.imageSmoothingEnabled = sm; keep.setTransform(m);
 }
@@ -300,6 +302,16 @@ function footwork(p, geo, sp) {
   const base = [-4, 1], f = clamp(sp / 2.05, 0, 1.25);
   const L = [[base[0], 0], [base[1], 0]];
   if (p.hop > 0) { const h = Math.round(Math.sin((14 - p.hop) / 14 * Math.PI) * 3); return { legs: [[base[0] + 1, h], [base[1] - 1, h]], bob: h }; }   // hurdling a slide
+  if (p.strike) {                                                  // (Nov 30) HEADERS AND VOLLEYS (engine: STRIKE)
+    const st = p.strike, pr = 1 - st.t / st.dur, up = Math.sin(pr * Math.PI), d = st.dir || 1, kick = d > 0 ? 1 : 0;
+    if (st.k === 'header') { const h = Math.round(up * 6); return { legs: [[base[0] + 1, h + 1], [base[1] - 1, h + 2]], bob: h, lean: Math.round(d * up * 2) }; }   // up off both feet, the head driving through
+    if (st.k === 'diving') return { legs: [[base[0] + 1, 1], [base[1] - 1, 1]], bob: 2 };                                  // legs together behind him (the body is tipped flat: drawSkater)
+    if (st.k === 'bicycle') { const h = Math.round(up * 5); return { legs: [[base[0], h + 7], [base[1], h + 9]], bob: h }; }   // both legs thrown over the top
+    const Lg = [[base[0], 0], [base[1], 0]];
+    Lg[kick] = [base[kick] + d * 2, st.k === 'scissor' ? 9 : 4 + Math.round(up * 4)];                                     // the kicking leg high
+    Lg[1 - kick] = [base[1 - kick], st.k === 'scissor' ? 3 + Math.round(up * 2) : 0];                                     // a scissor: both feet off the ground
+    return { legs: Lg, bob: st.k === 'scissor' ? Math.round(up * 3) + 1 : 1, lean: -d };                                  // leaning back over the ball
+  }
   const wU = p.windUp;
   if (wU && (wU.kind === 'slide' || wU.kind === 'poke')) {          // THE TACKLE TELL: he sinks and plants his lead foot
     const sx = (wU.target ? wU.target.x - p.x : p.fx) >= 0 ? 1 : -1, lead = sx > 0 ? 1 : 0;
@@ -362,11 +374,20 @@ function touchOffset(p, s) {
   return 3.2 * Math.min(1, sp / 2) * Math.sin(Math.PI * fr);
 }
 // ---------- skater
-function drawSkater(p) { return drawBodyFit(p.x, p.y, () => drawSkaterBody(p)); }
+function drawSkater(p) {
+  const st = p.strike;                                             // (Nov 30) the acrobatic strikes tip the whole body
+  if (st && st.k !== 'header' && st.k !== 'volley' && !(p.stun > 0)) {
+    const pr = 1 - st.t / st.dur, up = Math.sin(pr * Math.PI), d = st.dir || 1;
+    BODY_ROT = st.k === 'diving' ? d * 1.35 * Math.min(1, pr * 3) : st.k === 'scissor' ? -d * 0.75 * up : -d * Math.PI * 0.8 * up;   // diving: flat out; scissor: side-on; bicycle: over the top
+    BODY_LIFT = st.k === 'diving' ? 4 : st.k === 'bicycle' ? Math.round(up * 8) : Math.round(up * 3);
+  }
+  if (BODY_ROT) { toPSprite(p.x, p.y); ctx.fillStyle = 'rgba(30,50,90,.25)'; px(-9, 0, 18, 1); px(-7, 1, 14, 1); }   // his shadow stays flat on the grass
+  try { return drawBodyFit(p.x, p.y, () => drawSkaterBody(p)); } finally { BODY_ROT = 0; BODY_LIFT = 0; }
+}
 function drawSkaterBody(p, K) {   // K: a keeper's kit ({ C, glove, hands }): the same body as everyone else, in his own colours
   const C = K ? K.C : TEAM[p.team];
   toPSprite(p.x, p.y);
-  ctx.fillStyle = 'rgba(30,50,90,.25)'; px(-8, 0, 16, 1); px(-6, 1, 12, 1);
+  if (!BODY_ROT) { ctx.fillStyle = 'rgba(30,50,90,.25)'; px(-8, 0, 16, 1); px(-6, 1, 12, 1); }   // (a tipped body: drawSkater puts the shadow on the grass)
   if (p.stun > 0 && p.stunType === 'trip') { drawTripped(p, C); return; }
   if (p.stun > 0 && p.stunType === 'slide') { drawSliding(p, C); return; }
   if (p.stun > 0 && p.stunType === 'small') ctx.translate((S.t >> 1) % 2 ? 0.75 : -0.75, 0);
@@ -398,7 +419,11 @@ function drawSkaterBody(p, K) {   // K: a keeper's kit ({ C, glove, hands }): th
     const sw = Math.sin(p.anim || 0), d = FW.side;
     armHands = [{ x: d * Math.round(8 + 3 * sw) + ln, y: -14 - Math.round(2 * sw) }, { x: -d * Math.round(8 - 3 * sw) + ln, y: -14 + Math.round(2 * sw) }];   // lead arm and trailing arm, never across the chest
   }
-  if (!(K && K.hands) && ((p.restart && p.restart.kind === 'throw') || p.throwT > 0)) {   // (Nov 30) a throw-in: the ball held over his head in both hands, then thrown
+  if (!(K && K.hands) && p.strike) {                                                // (Nov 30) arms for the header / volley
+    const k = p.strike.k;
+    armHands = k === 'header' ? [{ x: -11 + ln, y: -21 }, { x: 10 + ln, y: -21 }] : k === 'diving' ? [{ x: -6 + ln, y: -27 }, { x: 5 + ln, y: -27 }]
+      : k === 'bicycle' ? [{ x: -12 + ln, y: -10 }, { x: 11 + ln, y: -10 }] : [{ x: -13 + ln, y: -16 }, { x: 12 + ln, y: -18 }]; }
+  else if (!(K && K.hands) && ((p.restart && p.restart.kind === 'throw') || p.throwT > 0)) {   // (Nov 30) a throw-in: the ball held over his head in both hands, then thrown
     const fw = p.throwT > 0 ? Math.round((p.throwT / 14) * 3) : 0; armHands = [{ x: -5 + ln, y: -29 + fw }, { x: 4 + ln, y: -29 + fw }]; }
   const celeb = !fighting && p.celebT > 0 && typeof drawCelebrationPose === 'function';
   if (fighting) {           // no gloves, no stick: one fist balled in his jersey, the other cocked or flying

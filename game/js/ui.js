@@ -216,7 +216,7 @@ function attrBars(p, cmp) {
 const stars = n => '★'.repeat(Math.round(n / 2)) + '☆'.repeat(5 - Math.round(n / 2));
 
 // ---------- settings (kept in this browser)
-const SETTING_KEYS = ['diff', 'speed', 'cam', 'camPref', 'periodLen', 'rules', 'ref', 'assist', 'sound', 'pres', 'textSize'];
+const SETTING_KEYS = ['diff', 'speed', 'cam', 'camPref', 'periodLen', 'rules', 'ref', 'wxOn', 'assist', 'sound', 'pres', 'textSize'];
 function loadSettings() { try { const o = JSON.parse(localStorage.getItem('psbk-settings') || '{}'); for (const k of SETTING_KEYS) if (o[k] != null) S[k] = k === 'pres' ? Object.assign(S.pres, o[k]) : o[k]; if (!o.camV) S.cam = 'FULL'; if (!o.spdV) S.speed = 'NORMAL'; if (!(o.camV >= 7)) S.camPref = o.cam && o.cam !== 'FULL' && CAMS[o.cam] ? o.cam : 'AUTO'; } catch (e) {} if (!SPEEDS[S.speed]) S.speed = 'NORMAL'; if (!S.camPref || (S.camPref !== 'AUTO' && !CAMS[S.camPref])) S.camPref = 'AUTO'; if (typeof applyCamPref === 'function') applyCamPref(); applyTextSize(); }   // (Normal became the default speed everywhere, v2)   // Full became the default camera (v6)
 function saveSettings() { try { localStorage.setItem('psbk-settings', JSON.stringify(Object.assign({ camV: 7, spdV: 2 }, Object.fromEntries(SETTING_KEYS.map(k => [k, S[k]]))))); } catch (e) {} }
 // what each camera shows: the rink with the visible frame (immediate preview in Settings)
@@ -309,6 +309,8 @@ function scrHowTo() {
       sec('WHAT MAKES A GOAL', 'Not where you shoot from but how: a keeper who is set and square stops most shots. Beat him by making him move, catching him before he is set, or hiding the ball.'),
       sec('FIRST-TIME SHOT', 'The deadliest shot. Best when the pass goes ACROSS the keeper box: the keeper has to slide and cannot get set.'),
       sec('SET PIECES', 'Your corner, or a free kick within shooting range: targets appear on the pitch. LEFT / RIGHT picks NEAR POST, FAR POST, PENALTY SPOT (or SHOOT on a free kick); SHOOT or LOFT delivers it and your nearest teammate attacks the ball. PASS plays it short. Free kicks near goal have a two-man wall: hold a direction after the shot to bend it round.'),
+      sec('HEADERS & VOLLEYS', 'Meet a cross in the air near goal and he goes for it: a jumping HEADER, a DIVING HEADER for a low ball, a VOLLEY, a SCISSOR KICK for a ball at waist height, and now and then a BICYCLE KICK when it comes over his head with his back to goal. The acrobatic ones are harder to aim and leave him on the grass for a moment.'),
+      sec('WEATHER', 'Some match days it rains: the ball skids on and runs further, slide tackles go further and keepers spill more. On a HEAVY PITCH the ball dies in the mud and barely bounces, and legs tire faster. The pre-match screen shows the forecast; Quick Play lets you pick it; Settings > Gameplay > WEATHER can keep every match clear.'),
       sec('FIRST TOUCH', 'Hold a direction as a pass reaches you and your first touch knocks it out in front of you that way, and you go with it. Good ball control, a soft pass and no defender on you make it cleaner; under pressure it can die at your feet.'),
       sec('DEFLECTION', 'Stand in front and get a boot on a long-range shot. Good defenders tie up your boot; a shoulder charge on the man in front stops it.'),
       sec('SNAP SHOT', 'A short, quick charge: little power but fast to get off. Best off a dangle or a pass, before the keeper is set.'),
@@ -536,8 +538,9 @@ function scrSettings(back) {
       optBtn('HALF LENGTH', () => fmtToi(S.periodLen), () => { const ls = [60, 100, 120, 180]; S.periodLen = ls[(ls.indexOf(S.periodLen) + 1) % ls.length]; }),
       optBtn('FOULS & CARDS', () => S.rules ? 'ON' : 'OFF', () => { S.rules = !S.rules; }),
       optBtn('REFEREE', () => !S.rules ? 'OFF' : (S.ref || 'NORMAL'), () => { if (!S.rules) return; const L = ['LENIENT', 'NORMAL', 'STRICT']; S.ref = L[(L.indexOf(S.ref || 'NORMAL') + 1) % L.length]; }),
+      optBtn('WEATHER', () => S.wxOn === false ? 'ALWAYS CLEAR' : 'SOME RAIN & MUD', () => { S.wxOn = S.wxOn === false; }),   // (Nov 30) weather.js
       optBtn('PICKUP & PASS ASSIST', () => S.assist ? 'ON' : 'OFF', () => { S.assist = !S.assist; }),
-      h('div', { class: 'hint' }, 'Two halves of this length make a game. Referee: how often fouls are called and booked (Lenient lets more go, Strict cards more). Pass assist also aims your keeper\'s passes.'))),
+      h('div', { class: 'hint' }, 'Two halves of this length make a game. Referee: how often fouls are called and booked (Lenient lets more go, Strict cards more). Weather: about one match day in three is rain (the ball skids on, keepers spill) or a heavy pitch (the ball dies in the mud, legs tire). Pass assist also aims your keeper\'s passes.'))),
     h('div', { class: 'setcol' }, h('div', { class: 'panel' }, h('h3', { style: { marginTop: 0 } }, 'CAMERA PREVIEW'), camPrev),
       // what you see around the game (moved beside the camera so the tab fits on one screen)
       h('div', { class: 'panel' }, h('h3', { style: { marginTop: 0 } }, 'DISPLAY'),
@@ -1219,6 +1222,7 @@ function autoLinesNote(save, gid) {
 function scrPregame(gid, simmed, exh) {
   const save = UI.save, user = save.userTeamId;
   const g = gid ? save.season.games[gid] : null;
+  const pgWx = typeof weatherForGame === 'function' ? weatherForGame(save, gid) : null;   // (Nov 30) the match day's weather: the same here and in the match
   const opp = g ? (g.home === user ? g.away : g.home) : exh.opp;
   const userHome = g ? g.home === user : exh.userHome;
   let goalie = T(user).roster.goalies[0];
@@ -1258,7 +1262,7 @@ function scrPregame(gid, simmed, exh) {
     // its alternate now and then at home (about one game in six)
     const aiKit = (!userHome && g && (hashStr(g.id) % 6 === 0) && kitKeys(T(opp)).length > 2) ? 'alt0' : null;
     const thrHide = [false, S.diff === 'HARD' && !Object.values(save.season.games).some(x => x.played && ((x.home === user && x.away === opp) || (x.home === opp && x.away === user)))];   // Hard: their colours show once you have met them this season
-    launchMatch({ thrHide, fill, teams: tIds, home: userHome ? 0 : 1, kits: [UI.kitPick && UI.kitPick.gid === gid ? UI.kitPick.key : null, aiKit], lineups: lus, tourney, base, spotlight, season: !!g, bigGame: !!(g && (g.comp || (typeof isRivalGame === 'function' && isRivalGame(save, g)))), tac, arena, banners, retired, arenaName: tArena ? TOURNEY_ARENA[stg.key].name : typeof arenaTitle === 'function' ? arenaTitle(homeT, arena) : null,
+    launchMatch({ weather: pgWx, thrHide, fill, teams: tIds, home: userHome ? 0 : 1, kits: [UI.kitPick && UI.kitPick.gid === gid ? UI.kitPick.key : null, aiKit], lineups: lus, tourney, base, spotlight, season: !!g, bigGame: !!(g && (g.comp || (typeof isRivalGame === 'function' && isRivalGame(save, g)))), tac, arena, banners, retired, arenaName: tArena ? TOURNEY_ARENA[stg.key].name : typeof arenaTitle === 'function' ? arenaTitle(homeT, arena) : null,
       intro: stg && stg.final ? { key: stg.key, tier: 2, full: introFull(), round: 'CHAMPIONSHIP FINAL', year: String(yr), teams: userHome ? [tIds[1], tIds[0]] : tIds } : null,
       onIntroShown: key => { save.introsSeen = save.introsSeen || {}; save.introsSeen[key] = (save.introsSeen[key] || 0) + 1; UI.introFull = null; Store.autosave(save); },
       clinch: g && clinchesIfWin(save, g, user) ? { key: stg.key, year: String(yr), round: stg.round, name: COMP_INFO[stg.key].name } : null,
@@ -1300,6 +1304,7 @@ function scrPregame(gid, simmed, exh) {
       h('div', { class: 'row', style: { gap: '30px', margin: 0 } }, h('div', { class: 'row', style: { gap: '8px', margin: 0 } }, badge(A0, 40), h('div', { style: { textAlign: 'left' } }, h('div', { style: { color: teamTextColor(A0) } }, fullName(A0)), h('div', { class: 'muted' }, 'AWAY · TEAM OVR ' + Math.round(teamStrength(save, A0.id) * 10)))),
         h('div', { class: 'big gold' }, '@'),
         h('div', { class: 'row', style: { gap: '8px', margin: 0 } }, badge(H0, 40), h('div', { style: { textAlign: 'left' } }, h('div', { style: { color: teamTextColor(H0) } }, fullName(H0)), h('div', { class: 'muted' }, 'HOME · TEAM OVR ' + Math.round(teamStrength(save, H0.id) * 10))))),
+      pgWx && typeof WEATHER !== 'undefined' ? h('div', { class: 'pgwx sub', style: { margin: '6px 0 0', color: pgWx === 'clear' ? '#9aa3c7' : pgWx === 'rain' ? '#9fd0ff' : '#e0b98a' }, 'data-help': WEATHER[pgWx].desc }, 'FORECAST: ' + WEATHER[pgWx].icon + ' ' + WEATHER[pgWx].name + ' · ' + WEATHER[pgWx].short) : null,   // (Nov 30) weather.js
       h('div', { class: 'sub', style: { margin: '4px 0 0' } }, (series ? series + ' · ' : '') + (g ? (g.type === 'reg' ? 'Ties go to extra time, then a shootout.' : 'Ties go to sudden-death extra time.') : 'Exhibition: stats count only as exhibition.'))),
     tabbed('pregame', [
       { label: 'MATCHUP', el: () => h('div', null, h('div', { class: 'grid two', style: { alignItems: 'start' } }, check, spots.length ? h('div', { class: 'panel' }, h('h3', { style: { marginTop: 0 } }, 'SPOTLIGHT'), spots.map(spotlightCard)) : null),

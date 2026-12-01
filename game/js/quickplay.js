@@ -150,6 +150,7 @@ function scrQuickPlay() {
         dd('DIFFICULTY', UI.qpDiff, [['EASY', 'EASY'], ['NORMAL', 'NORMAL'], ['HARD', 'HARD']], v => { UI.qpDiff = v; render(); }),
         UI.qpDiff === 'HARD' ? dd('GAME SPEED', 'NORMAL', [['NORMAL', 'NORMAL (HARD)']], () => {})
           : dd('GAME SPEED', SPEEDS[UI.qpSpeed] ? UI.qpSpeed : 'NORMAL', [['RELAXED', 'RELAXED'], ['NORMAL', 'NORMAL']], v => { UI.qpSpeed = v; }),
+        typeof WEATHER !== 'undefined' ? dd('WEATHER', UI.qpWx || 'random', [['random', 'RANDOM']].concat(WX_KEYS.map(k => [k, WEATHER[k].icon + ' ' + WEATHER[k].name])), v => { UI.qpWx = v; }) : null,   // (Nov 30)
         typeof clubData === 'function' && clubData() ? dd('YOUR TEAM', UI.qpAsClub ? 'club' : 'seed', [['seed', 'A SEED TEAM'], ['club', '★ MY CLUB']], v => { UI.qpAsClub = v === 'club'; render(); }) : null,
         UI.qpMode === 'so' ? dd('SERIES', String(UI.qpSoBest || 3), [['3', 'BEST OF 3'], ['5', 'BEST OF 5'], ['7', 'BEST OF 7']], v => { UI.qpSoBest = +v; }) : qpArenaPick(UI.qpAway ? A0 : H0, render)),
       h('div', { class: 'qp2go' }, h('button', { class: 'primary qp2start', onclick: startFn }, startLabel),
@@ -218,7 +219,7 @@ function qpStart(teams, spectate) {
   if (spectate) specBegin();
   const away = !!UI.qpAway, hostT = away ? b : a, arena = qpArenaCfg(hostT.ident);     // you are always team 0; 'home' says whose building it is
   const fg = UI.qpMode === 'fg' && !spectate;
-  launchMatch({ teams: [a.ident, b.ident], home: away ? 1 : 0, lineups: [qpLineup(a), qpLineup(b)], tac: [a.tac, b.tac], decider: fg ? 'sudden' : 'shootout', firstGoal: fg, kind: 'quick', canRestart: true, arena, arenaName: arena ? arenaTitle(hostT.ident, arena) : null,
+  launchMatch({ teams: [a.ident, b.ident], home: away ? 1 : 0, lineups: [qpLineup(a), qpLineup(b)], tac: [a.tac, b.tac], decider: fg ? 'sudden' : 'shootout', firstGoal: fg, kind: 'quick', canRestart: true, weather: UI.qpWx && UI.qpWx !== 'random' ? UI.qpWx : null, arena, arenaName: arena ? arenaTitle(hostT.ident, arena) : null,
     spectate,
     onEnd: res => { specEnd(); restore(); leaveMatch(); if (!spectate && res.winner === 0 && typeof qpCount === 'function') qpCount('wins'); const o = { title: spectate ? 'QUICK PLAY · CPU VS CPU' : fg ? 'FIRST GOAL WINS' : 'QUICK PLAY', teams: [a.ident, b.ident], res, mode: 'quick', spectate, again: () => qpStart(teams, spectate) }; go(() => scrPostgame(o)); },
     onQuit: () => { specEnd(); restore(); UI.qpSeed = seedAt; go(scrQuickPlay); } });

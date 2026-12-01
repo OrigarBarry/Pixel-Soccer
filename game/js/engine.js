@@ -40,15 +40,19 @@ const BALL_PITCH = {
   heavy:   { name: 'HEAVY PITCH', desc: 'Long grass after rain: the ball slows quickly and passes need weight.', model: 'grass', roll: 0.03, drag: 0.013 },
   classic: { name: 'CLASSIC', desc: 'The old feel: the same share of speed lost every frame (a long slow roll).', model: 'classic', roll: 0.02, drag: 0.01 },
 };
+// (Nov 30) WEATHER (weather.js sets WXF for one match; neutral otherwise): ball multipliers, player speed, tiredness,
+// slide length, keeper handling. Never changes the BALL settings saved on this device.
+const WXF = { ball: {}, spd: 1, stam: 1, slide: 1, reb: 0, spill: 0 };
+const wxB = k => (WXF.ball && WXF.ball[k]) || 1;
 // the ball's ground speed after one frame, as a factor of its speed now (sp = its speed)
 function ballRollF(sp) {
   if (BALL.model === 'classic') return BALL_FRIC;
   if (sp <= 0) return 0;
-  const k = puck.skid > 0 ? BALL.skidRoll : 1;
-  return Math.max(0, sp - (BALL.roll + BALL.drag * sp) * k) / sp;
+  const k = puck.skid > 0 ? BALL.skidRoll * wxB('skidRoll') : 1;
+  return Math.max(0, sp - (BALL.roll * wxB('roll') + BALL.drag * wxB('drag') * sp) * k) / sp;
 }
 // the same for a path worked out ahead of time (no skid)
-const ballRollAt = sp => BALL.model === 'classic' ? BALL_FRIC : sp <= 0 ? 0 : Math.max(0, sp - (BALL.roll + BALL.drag * sp)) / sp;
+const ballRollAt = sp => BALL.model === 'classic' ? BALL_FRIC : sp <= 0 ? 0 : Math.max(0, sp - (BALL.roll * wxB('roll') + BALL.drag * wxB('drag') * sp)) / sp;
 function ballPitch(key) { const P = BALL_PITCH[key] || BALL_PITCH.grass; Object.assign(BALL, { pitch: BALL_PITCH[key] ? key : 'grass', model: P.model, roll: P.roll, drag: P.drag }); }
 (function ballFeelLoad() { try { const v = JSON.parse(localStorage.getItem('psph-ballfeel') || '{}'); if (v.pitch) ballPitch(v.pitch); for (const k of ['roll', 'drag', 'skidKeep', 'checkKeep']) if (typeof v[k] === 'number') BALL[k] = v[k]; } catch (e) {} })();
 function ballFeelSave() { try { localStorage.setItem('psph-ballfeel', JSON.stringify({ pitch: BALL.pitch, roll: BALL.roll, drag: BALL.drag, skidKeep: BALL.skidKeep, checkKeep: BALL.checkKeep })); } catch (e) {} }
@@ -530,6 +534,19 @@ const sfx = {
     else if (cut === 'sock') { noise(0.06, (0.03 + p * 0.03) * F, 1100, 'lowpass', 0.8); tone(jit(240), 0.04, 'sine', 0.02 * F, -60); }                // soft, clean, modern
     else if (cut === 'street') { tone(jit(330), 0.05, 'square', (0.012 + p * 0.012) * F, -180); noise(0.04, (0.04 + p * 0.03) * F, jit(1300), 'bandpass', 3); }   // a rubbery slap
   },
+  // (Nov 30, Barry) HEADERS AND VOLLEYS sound like themselves: a header is a dull leather THOCK off the forehead (and a
+  // grunt of effort), a volley a deep THUMP with a sharp crack on top and the ball ripping away; the acrobatic ones louder
+  strike(k, p = 0.6) { const F = SND.foley;
+    if (k === 'header' || k === 'diving' || k === 'clear') {
+      const v = k === 'clear' ? 0.7 : 1;
+      tone(jit(210), 0.09, 'sine', 0.07 * F * v, -110); noise(0.05, 0.07 * F * v, jit(650), 'lowpass', 1.2); noise(0.02, 0.03 * F * v, 2400, 'bandpass', 2);
+      if (k !== 'clear' && typeof strikeGrunt === 'function') strikeGrunt(k === 'diving' ? 0.5 : 0.35);
+      return; }
+    const big = k === 'bicycle' ? 1.35 : k === 'scissor' ? 1.15 : 1;
+    tone(jit(58), 0.22, 'sine', (0.09 + p * 0.06) * F * big, -26); noise(0.1, (0.08 + p * 0.06) * F * big, 260, 'lowpass', 1);
+    noise(0.025, (0.09 + p * 0.05) * F * big, jit(3000), 'bandpass', 3); tone(jit(1250), 0.02, 'triangle', 0.03 * F, -400);
+    noise(0.3, 0.035 * big, 1800, 'bandpass', 0.8, 0.05, 0.12);                                            // the ball ripping away
+  },
   shot(p) { noise(0.05, 0.12 + p * 0.1, jit(1600), 'bandpass', 2); noise(0.14, 0.06 + p * 0.08, 900, 'highpass'); tone(jit(160 + p * 90), 0.07, 'triangle', 0.06 * 1.6, -70);
     noise(0.03, 0.05 + p * 0.06, 400, 'lowpass', 1); },                                                        // + the blade slapping the ice
   pass() { const F = SND.foley; noise(0.04, 0.08 * F, jit(1800), 'bandpass', 2.5); noise(0.08, 0.025 * F, 3000, 'highpass'); },
@@ -635,7 +652,7 @@ function drawComm() {
 //  GAME FLOW
 // ====================================================================
 function resetPlayerState(p) {
-  Object.assign(p, { _cutFor:undefined, ftT:-99, spRun:null, wall:null, windUp:null, dkPrep:null, hop:0, kickFT:0, throwT:0, dkOff:0, dkTarget:0, side:1, dkMove:null, dkHead:null, dkCd:0, dkSpam:0, dkAi:0, dkVuln:0, dkFake:0, sprint:false, gCharge:null, gpT:0, covering:0, roam:false, fetch:null, fetched:false, bite:null, gAim:null,
+  Object.assign(p, { _cutFor:undefined, ftT:-99, spRun:null, wall:null, windUp:null, dkPrep:null, hop:0, kickFT:0, throwT:0, strike:null, dkOff:0, dkTarget:0, side:1, dkMove:null, dkHead:null, dkCd:0, dkSpam:0, dkAi:0, dkVuln:0, dkFake:0, sprint:false, gCharge:null, gpT:0, covering:0, roam:false, fetch:null, fetched:false, bite:null, gAim:null,
     recvT:-99, gLunge:0, down:0, stunType:null, rebT:-99, vx:0, vy:0, inx:0, iny:0, stun:0, slow:0, cd:0, lunge:0, poke:0, block:0, hold:0, charge:-1,
     fx:0, fy:attackDir(p.team), checkTarget:null, aim:null, foSwipe:0 });
 }
@@ -850,6 +867,11 @@ function scoreGoal(team) {
     let lines;
     { const sc = puck.lastTouch && puck.lastTouch.team === team ? puck.lastTouch : null;   // (Nov 30) the street-boot crowd pleaser
       if (sc && !(ls && ls.pen) && bootCutOf(sc) === 'street' && Math.random() < 0.3) lines = ['STREET BALLER! THAT ONE CAME STRAIGHT OFF THE CONCRETE!', `#${n} BRINGS THE PLAYGROUND TO THE PITCH!`, 'FLAT SOLES, SILKY FINISH. STREET FOOTBALL!']; }
+    if (!lines && ls && ls.air && ls.air !== 'header' && ls.air !== 'volley') lines = ({ diving: ['A DIVING HEADER! WHAT COURAGE!', `#${n} THROWS HIMSELF AT IT AND SCORES!`, 'HEAD FIRST, FULL STRETCH, IN THE NET!'],
+      scissor: ['A SCISSOR KICK! ARE YOU KIDDING ME?!', `#${n} WITH AN ACROBATIC FINISH!`, 'SIDE-ON, MID-AIR, IN THE BACK OF THE NET!'],
+      bicycle: ['A BICYCLE KICK!!! GOAL OF THE SEASON!', `#${n} UPSIDE DOWN... AND IT'S IN!!!`, 'THE OVERHEAD KICK! YOU WILL NOT SEE A BETTER GOAL!'] })[ls.air];
+    else if (!lines && ls && ls.air === 'header' && Math.random() < 0.8) lines = ['A THUMPING HEADER!', `#${n} RISES HIGHEST AND HEADS IT HOME!`, 'HEADED IN! POWERED PAST THE KEEPER!'];
+    else if (!lines && ls && ls.air === 'volley' && Math.random() < 0.8) lines = ['WHAT A VOLLEY!', `#${n} LEANS BACK AND RIFLES THE VOLLEY IN!`, 'STRUCK ON THE VOLLEY, SWEET AS YOU LIKE!'];
     if (lines) {} else if (ls && ls.pen) lines = [`#${n} BURIES THE PENALTY KICK!`, 'HE SHOOTS... HE SCORES ON THE PENALTY KICK!'];
     else if (ls && ls.tip) lines = ['DEFLECTED IN! WHAT A TOUCH IN FRONT!', `#${n} GETS A PIECE OF IT... AND IT'S IN!`, 'A DEFLECTION AND THE KEEPER IS HANDCUFFED!'];
     else if (ls && ls.oneT) lines = puck.otLat > 0.5 ? ['ACROSS THE SIX-YARD BOX AND HIT FIRST TIME HOME!', 'THE KEEPER COULDN\'T GET ACROSS IN TIME!', `#${n} HAMMERS THE FIRST-TIME SHOT HOME!`] : ['FIRST-TIME SHOT! THE KEEPER NEVER SAW IT!', `#${n} HAMMERS THE FIRST-TIME SHOT HOME!`];
@@ -1477,7 +1499,7 @@ function statTick(dtc) {
     if (p.g) continue;
     const v = hyp(p.vx, p.vy) / Math.max(0.5, baseSpeed(p));
     const drain = (0.5 + 0.9 * v + (p.charge >= 0 ? 0.3 : 0) + (p.sprint ? 1.7 : 0)) * (1.5 - A(p, 'sta') * 0.1) * lead[p.team] * (typeof traitMul === 'function' ? traitMul(p.pl, 'drainMul') : 1) * (1 - (p.recover || 0));
-    MS.stam[p.pl.id] = clamp((MS.stam[p.pl.id] ?? 100) - drain * dtc * (typeof shortHanded === 'function' && shortHanded(p.team) ? PP_EDGE.pkDrain : 1), 0, 100);
+    MS.stam[p.pl.id] = clamp((MS.stam[p.pl.id] ?? 100) - drain * WXF.stam * dtc * (typeof shortHanded === 'function' && shortHanded(p.team) ? PP_EDGE.pkDrain : 1), 0, 100);
   }
   for (const t of [0, 1]) for (const pl of (typeof dressedSkaters === 'function' ? dressedSkaters(t) : S.match.lineups[t].lines.flat())) {
     if (!pl || onIds.has(pl.id)) continue;
@@ -1894,7 +1916,7 @@ function shoot(p, power) {
   if (Math.hypot(gy - p.y, CX - p.x) < 170) excite(0.3 + power * 0.25);
   puck.shotTeam = p.team; puck.passTarget = null; puck.iceTeam = fromOwnHalf ? p.team : null;
   p.charge = -1;
-  sfx.shot(power); sfx.bootKick(bootCutOf(p), power);
+  if (!p._airShot) { sfx.shot(power); sfx.bootKick(bootCutOf(p), power); }          // (Nov 30) headers and volleys play their own (sfx.strike)
   for (let i = 0; i < 5 + power * 8; i++) particles.push({ x: puck.x, y: puck.y, vx: rand(-1, 1) - Math.cos(ang), vy: rand(-1, 1) - Math.sin(ang), life: rand(10, 22), color: '#ffffff' });
 }
 // ONSIDE helpers: how far past the blue line he attacks (negative = still outside the zone)
@@ -3299,7 +3321,7 @@ function updateRefs() {
 //  PHYSICS
 // ====================================================================
 // top speed from the Speed rating (5 = normal) and difficulty for CPU skaters
-function baseSpeed(p) { return 2.05 * (cpuT(p.team) && !S.autoAI ? DIFF[S.diff].cpuSpd : 1) * (0.86 + A(p, 'spd') * 0.028); }
+function baseSpeed(p) { return (p.g ? 1 : WXF.spd) * 2.05 * (cpuT(p.team) && !S.autoAI ? DIFF[S.diff].cpuSpd : 1) * (0.86 + A(p, 'spd') * 0.028); }
 function stamOf(p) { return p.pl && MS ? (MS.stam[p.pl.id] ?? 100) : 100; }
 // BIG HITS COST STAMINA FOR GOOD: every big hit takes a chunk off the victim's MAXIMUM stamina for the rest of the game
 // (about 15%: more from a strong, heavy checker or from behind, less for a fit, sturdy player, 70% if he stays on his
@@ -3453,7 +3475,7 @@ function movePlayer(p) {
   if (p.down > 0) { p.down--; if (p.down === 0) { p.upT = S.t; p.pokeMiss = false; } } if (p.bumpCd > 0) p.bumpCd--; if (p.wobble > 0) p.wobble--;
   if (p.cd > 0) p.cd--; if (p.poke > 0) p.poke--; if (p.block > 0) p.block--; if (p.passCd > 0) p.passCd--;
   p.anim += sp * 0.13;                                           // (Nov 30: 0.22 -> 0.13, a real running cadence: about 4.5 steps a second flat out)
-  if (p.kickFT > 0) p.kickFT--; if (p.hop > 0) p.hop--; if (p.throwT > 0) p.throwT--;
+  if (p.kickFT > 0) p.kickFT--; if (p.hop > 0) p.hop--; if (p.throwT > 0) p.throwT--; if (p.strike) strikeTick(p);
 }
 function collidePlayers(list = players) {
   for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
@@ -3645,7 +3667,7 @@ function goalieSave(g) {
     const hard = sp > 5.4;
     if (sp >= 3) goalieWork(g, sp);
     // a REBOUND or a clean catch: decided by how hard it was, where it hit him and his rebound control (no dice)
-    const rebLine = GKR.rebSpeed + (A(g, 'reb') - 5) * 0.35 - gFat(g) * 1.2 + (zone === 'high' ? 1.6 : zone === 'mid' ? 0.6 : 0);
+    const rebLine = GKR.rebSpeed - WXF.reb + (A(g, 'reb') - 5) * 0.35 - gFat(g) * 1.2 + (zone === 'high' ? 1.6 : zone === 'mid' ? 0.6 : 0);
     if (sp > GKR.rebMin && sp > rebLine) {
       // REBOUND (Nov 22 goalie pass): it used to always kick straight back into the slot, and only off the hardest shots, so
       // goalies caught 86% of everything. Now more shots come off him, and his Rebound Control decides WHERE: a good one
@@ -3946,7 +3968,7 @@ function slideTackle(p) {
   const fx = d < 60 ? (tx - p.x) / d : p.fx, fy = d < 60 ? (ty - p.y) / d : p.fy;
   p.fx = fx; p.fy = fy;
   p.slide = SLIDE.frames; p.stun = SLIDE.frames + 10; p.stunType = 'slide'; p.cd = 50; p.charge = -1; p.lunge = 0;
-  p.vx = fx * SLIDE.speed * (0.9 + A(p, 'spd') * 0.02); p.vy = fy * SLIDE.speed * (0.9 + A(p, 'spd') * 0.02);
+  p.vx = fx * SLIDE.speed * WXF.slide * (0.9 + A(p, 'spd') * 0.02); p.vy = fy * SLIDE.speed * WXF.slide * (0.9 + A(p, 'spd') * 0.02);   // (weather: further on a wet pitch)
   p.slideHit = false;
   if (!S.fastSim) sfx.poke();
   return true;
@@ -4046,11 +4068,11 @@ function airTick() {
     if (BALL.model === 'classic') {
       if (puck.vh < -1.3) { puck.vh = -puck.vh * AIR.bounce; puck.vx *= 0.8; puck.vy *= 0.8; if (!S.fastSim) sfx.stick(); }   // a bounce
       else puck.vh = 0;
-    } else if (puck.vh < -BALL.hop) {   // (Nov 30) a bounce: a chip checks up (backspin), a driven ball skids on; then smaller hops
-      const first = !puck.bounced, keep = first ? (puck.spin === 'back' ? BALL.checkKeep : BALL.skidKeep) : 0.94;
+    } else if (puck.vh < -BALL.hop * wxB('hop')) {   // (Nov 30) a bounce: a chip checks up (backspin), a driven ball skids on; then smaller hops
+      const first = !puck.bounced, keep = first ? (puck.spin === 'back' ? BALL.checkKeep * wxB('checkKeep') : Math.min(0.98, BALL.skidKeep * wxB('skidKeep'))) : 0.94;
       if (puck.vh < -1.3 && !S.fastSim) sfx.stick();
       puck.vh = -puck.vh * AIR.bounce; puck.vx *= keep; puck.vy *= keep; puck.bounced = true;
-      if (first && puck.spin !== 'back') puck.skid = BALL.skidT;
+      if (first && puck.spin !== 'back') puck.skid = Math.round(BALL.skidT * wxB('skidT'));
     } else puck.vh = 0;
   }
   puck.air = puck.h > AIR.bar;                     // over the bar: it sails over the goal (and the keeper's net) untouched
@@ -4115,6 +4137,47 @@ function loftAction(p) {
 // beyond (the usual clamp keeps him on his line). With an attacker going up with him (within CLAIM.crowdR of the ball)
 // a clean catch is CLAIM.crowd less likely and he punches instead.
 const CLAIM = { zone: 46, wide: 6, crowdR: 10, crowd: 0.22, speed: 1.35, outH: 4, callD: 70, leaveD: 34, meetH: 22 };   // callD: he shouts when the drop is this close; leaveD: his defenders leave it once he's this close to the ball   // outH: off his line his hands reach AIR.headHi + outH (+ reflexes x 0.5): above any header
+// ====================================================================
+//  (Nov 30, Barry) HEADERS AND VOLLEYS THAT FEEL SPECIAL. A ball met in the air at goal gets its own move, pose and
+//  sound (p.strike; sprites.js draws it): a jumping HEADER, a DIVING HEADER (a low ball, at full stretch: he lands
+//  flat), a VOLLEY (leg high, leaning back), a SCISSOR KICK (a ball at thigh-to-waist height, side-on in the air) and,
+//  now and then, a BICYCLE KICK (a ball at head height with his back to goal: he goes over the top and lands on his
+//  back). The acrobatic ones are harder to aim (wild), stop the game for a beat (hitStop) and make the crowd gasp.
+// ====================================================================
+const STRIKE = {
+  header:  { dur: 20, label: 'HEADER!', power: 0.45, stop: 0, shake: 0.5, ooh: 0, say: ['HE RISES... HEADER!', 'GETS HIS HEAD ON IT!', 'A BULLET HEADER!', 'HE MEETS IT WITH HIS FOREHEAD!'] },
+  diving:  { dur: 26, label: 'DIVING HEADER!', power: 0.55, stop: 2, shake: 0.9, ooh: 0.5, fall: 26, big: true, say: ['A DIVING HEADER!', 'HE THROWS HIMSELF AT IT!', 'FULL STRETCH, HEAD FIRST!'] },
+  volley:  { dur: 18, label: 'VOLLEY!', power: 0.9, stop: 2, shake: 1.0, ooh: 0, say: ['ON THE VOLLEY!', 'HE HITS IT FIRST TIME, IN THE AIR!', 'LEANS BACK AND LETS FLY!'] },
+  scissor: { dur: 24, label: 'SCISSOR KICK!', power: 0.85, stop: 3, shake: 1.4, ooh: 0.7, fall: 18, wild: 0.12, big: true, say: ['A SCISSOR KICK!', 'SIDE-ON, IN THE AIR, HE HITS IT!', 'WHAT AN ATTEMPT! THE SCISSOR KICK!'] },
+  bicycle: { dur: 30, label: 'BICYCLE KICK!!', power: 0.85, stop: 6, shake: 2.2, ooh: 1, fall: 34, wild: 0.2, big: true, say: ['A BICYCLE KICK!!! OVER HIS OWN HEAD!', 'HE GOES UPSIDE DOWN... BICYCLE KICK!', 'THE OVERHEAD KICK!!!'] },
+  odds: { diving: 0.45, scissor: 0.55, bicycle: 0.45 },
+};
+function strikeKind(p, h, header, gy) {
+  if (header) {
+    const away = (gy - p.y) * (p.fy || 0) < 0 && Math.abs(p.fy || 0) > 0.3;                     // facing away from goal as it comes
+    if (away && A(p, 'stk') >= 6 && Math.random() < STRIKE.odds.bicycle) return 'bicycle';
+    if (h < AIR.headLo + 3 && Math.random() < STRIKE.odds.diving) return 'diving';
+    return 'header';
+  }
+  return h >= 6 && Math.random() < STRIKE.odds.scissor ? 'scissor' : 'volley';
+}
+function strikeStart(p, k, h) {
+  const K = STRIKE[k];
+  p.strike = { k, t: K.dur, dur: K.dur, dir: (p.fx || 0) >= 0 ? 1 : -1 };
+  if (k === 'header' || k === 'diving') p.kickFT = 0;                               // no kick swing for a header
+  if (k === 'diving' || k === 'bicycle') { p.vx *= 0.4; p.vy *= 0.4; }
+  if (S.fastSim) return;
+  sfx.strike(k, K.power);
+  if (!S.demo) { if (K.stop) S.hitStop = Math.max(S.hitStop || 0, K.stop); S.shake = Math.max(S.shake || 0, K.shake); }
+  if (K.ooh && typeof crowdOoh === 'function') try { crowdOoh(K.ooh); } catch (e) {}
+  excite(k === 'bicycle' ? 0.8 : K.big ? 0.55 : 0.4);
+  for (let i = 0; i < (K.big ? 10 : 5); i++) particles.push({ x: p.x + rand(-3, 3), y: p.y - (k === 'header' || k === 'diving' ? 12 : 4), vx: rand(-1.2, 1.2), vy: rand(-1.4, 0.2), life: rand(8, 18), color: k === 'header' || k === 'diving' ? '#ffffff' : '#e8ffd8' });
+}
+// each frame: the move plays out; the acrobatic ones end on the ground
+function strikeTick(p) {
+  const s = p.strike; if (!s) return;
+  if (--s.t <= 0) { const K = STRIKE[s.k]; p.strike = null; if (K && K.fall) { p.stun = Math.max(p.stun || 0, K.fall); p.stunType = 'trip'; } }
+}
 function aerialContact() {
   if ((S.phase !== 'live' && S.phase !== 'penalty') || puck.owner || puck.inNet) return false;
   if (S.t - (puck.loftT || -99) < 5) return false;
@@ -4130,7 +4193,7 @@ function aerialContact() {
     if (puck.lastTouch && puck.lastTouch.team === g.team && !puck.lastTouch.g) continue;   // (a back-pass in the air: he leaves it)
     puck.h = 0; puck.vh = 0; puck.air = false;
     const crowd = skaters.some(o => o.team !== g.team && o.on !== false && !(o.stun > 0) && hyp(o.x - puck.x, o.y - puck.y) < CLAIM.crowdR);   // (Nov 30) an attacker going up with him
-    if (Math.random() < 0.82 + (A(g, 'ref') - 5) * 0.03 - (h > 24 ? 0.15 : 0) - (crowd ? CLAIM.crowd : 0)) {
+    if (Math.random() < 0.82 - WXF.spill + (A(g, 'ref') - 5) * 0.03 - (h > 24 ? 0.15 : 0) - (crowd ? CLAIM.crowd : 0)) {
       puck.owner = g; puck.lastTouch = g; g.hold = 55; g.gpT = 0; g.gCharge = null; g.gAim = null; puck.vx = puck.vy = 0;
       puck.passTarget = null; puck.shotTeam = null; puck.shot = null; puck.passed.clear(); g.saveAnim = { kind: 'glove', hi: true, t0: S.t };
       floaters.push({ x: g.x, y: g.y - 40, text: 'CLAIMED!', life: 40, color: '#ffffff' }); sfx.pick();
@@ -4171,10 +4234,15 @@ function aerialContact() {
     puck.owner = p; puck.lastTouch = p; puck.passTarget = null; puck.passed.clear(); puck.shot = null; p.charge = -1;
     p.fx = (CX - p.x) / dGoal; p.fy = (gy - p.y) / dGoal;
     puck.x = p.x + p.fx * 4; puck.y = p.y + p.fy * 4;
-    floaters.push({ x: p.x, y: p.y - 40, text: header ? 'HEADER!' : 'VOLLEY!', life: 45, color: '#ffd23f' });
-    if (header) say(['HE RISES... HEADER!', 'GETS HIS HEAD ON IT!', 'A BULLET HEADER!'], 2); else say(['ON THE VOLLEY!', 'HE HITS IT FIRST TIME, IN THE AIR!'], 2);
-    shoot(p, header ? clamp(0.3 + A(p, 'pow') * 0.03, 0.3, 0.6) : 0.9);
+    const k = strikeKind(p, h, header, gy), K = STRIKE[k];
+    if (K.wild) { const a = rand(-K.wild, K.wild), c = Math.cos(a), sn = Math.sin(a), fx = p.fx; p.fx = fx * c - p.fy * sn; p.fy = fx * sn + p.fy * c; }   // the acrobatic ones are harder to aim
+    floaters.push({ x: p.x, y: p.y - 40, text: K.label, life: K.big ? 60 : 45, big: !!K.big, color: '#ffd23f' });
+    say(K.say, 2);
+    p._airShot = true;
+    try { shoot(p, header ? clamp(0.3 + A(p, 'pow') * 0.03, 0.3, 0.6) + (k === 'diving' ? 0.1 : 0) : K.power); } finally { p._airShot = false; }
     if (puck.shot) puck.shot.kind = header ? 'header' : 'volley';
+    if (S.lastShot) S.lastShot.air = k;
+    strikeStart(p, k, h);
     if (MS && p.pl) { const st = pst(p.pl, t); if (header) st.hdr = (st.hdr || 0) + 1; }
     excite(0.4);
     return true;
@@ -4185,6 +4253,7 @@ function aerialContact() {
     else releasePuck(p, rand(-1.8, 1.8), a * rand(3, 4), 12);
     puck.h = 6; puck.vh = 1.7; puck.lastTouch = p; puck.loftT = S.t;
     floaters.push({ x: p.x, y: p.y - 36, text: 'HEADED CLEAR', life: 30, color: '#dbe9ff' });
+    p.strike = { k: 'header', t: STRIKE.header.dur, dur: STRIKE.header.dur, dir: (p.fx || 0) >= 0 ? 1 : -1 }; if (!S.fastSim) sfx.strike('clear');
     if (MS) defEvent && defEvent(p, 'block', null);
     return true;
   }
@@ -4327,7 +4396,7 @@ function update() {
   S.prevPY = puck.y;
   updatePuck();
   if (puck.owner !== S.lastOwner) { S.lastOwner = puck.owner; if (puck.owner) { onPossessionChange(puck.owner); if (puck.owner.team !== S.lastOwnTeam) tacOnPossession(puck.owner); if (typeof tacOwner === 'function') tacOwner(puck.owner, S.lastOwnTeam); S.lastOwnTeam = puck.owner.team; } }
-  checkOffside(); restartTick(); slideTick(); checkOutOfPlay();
+  checkOffside(); restartTick(); slideTick(); checkOutOfPlay(); if (typeof weatherTick === 'function') weatherTick();
   // breakaways and late-period calls
   const o = puck.owner;
   bwTick(o);
@@ -5961,6 +6030,7 @@ function render() {
   S.crowdF = cf; if (typeof stadDrawWorld === 'function') stadDrawWorld(cf);
   if (typeof crowdFxWorld === 'function') crowdFxWorld();
   ctx.drawImage(marksCvs, 0, 0, W, H);
+  if (typeof weatherGround === 'function') weatherGround();              // (Nov 30) puddles / mud
   drawBoardsLive();
   const inter = S.screen === 'intermission' && !!S.inter;
   if (inter && wetCvs) ctx.drawImage(wetCvs, 0, 0, W, H);
@@ -5987,6 +6057,7 @@ function render() {
   if (typeof arenaLightsWorld === 'function') arenaLightsWorld();
   if (typeof crowdPhonesWorld === 'function') crowdPhonesWorld();
   worldFx(null);
+  if (typeof weatherSky === 'function') weatherSky();                    // (Nov 30) the rain falling
   if (S.hitFlash > 0) { S.hitFlash--; ctx.fillStyle = 'rgba(255,255,255,.10)'; ctx.fillRect(camX, camY, viewW(), viewH()); }
   if (S.goalFlash > 0 && (S.goalFlash >> 2) & 1) { ctx.fillStyle = 'rgba(255,210,63,.10)'; ctx.fillRect(R.l, R.t, R.r - R.l, R.b - R.t); }
   // vignette
@@ -6062,6 +6133,7 @@ function startMatch(cfg) {
   // franchise games only (season, tournament and franchise exhibition games; never Quick Play, modes or the menu demo)
   S.gkAdj = cfg && cfg.kind !== 'quick' && !cfg.demo && !cfg.test && typeof gkLeagueAdj === 'function' && typeof UI !== 'undefined' && UI.save ? gkLeagueAdj(UI.save) : 0;
   S.match = cfg; S.icing = null; S.ask = null; S.pendingFight = null; S.injWait = null;
+  if (typeof weatherStart === 'function') weatherStart(cfg);                     // (Nov 30) rain or a heavy pitch on some match days
   if (typeof scoutReset === 'function') scoutReset();
   if (!cfg.test) S.scen = null;
   S.mode = null;
@@ -6122,7 +6194,7 @@ function newGame() {
   S.hintT = 0;   // the on-ice controls bar is gone (controls live in HOW TO PLAY / CONTROLS)
   S.firstMatch = false;
 }
-function leaveMatch() { $('wrap').classList.remove('show'); hideOverlays(); S.screen = 'menu'; if (typeof updateLinePick === 'function') updateLinePick(); }
+function leaveMatch() { if (typeof weatherStop === 'function') weatherStop(); $('wrap').classList.remove('show'); hideOverlays(); S.screen = 'menu'; if (typeof updateLinePick === 'function') updateLinePick(); }
 function pauseKeysHtml() {
   const k = a => Input.label(a).split(' / ').map(x => '<kbd>' + x.replace(/[<>&]/g, '') + '</kbd>').join('/');
   return `${k('up')} ${k('left')} ${k('down')} ${k('right')} run &middot; ${k('shoot')} shoot (hold to charge; hold a direction after to bend it) &middot; ${k('loft')} loft: chip / cross / long ball<br>${k('check')} PASS / TACKLE: with the ball it passes; without it tap = poke, hold = shoulder charge<br>` +

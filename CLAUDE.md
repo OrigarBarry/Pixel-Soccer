@@ -10,7 +10,7 @@ Barry is not technical. Write to him in plain words, with screenshots, not code.
 
 ## Gameplay rules
 - Read `notes/conversion-notes.md` before changing gameplay; add every new decision to it.
-- Agreed so far: 3-on-3 with rolling subs, no offside, cards (no sin bin), league draws (3-1-0), added time, advantage, grass ball friction (BALL in engine.js: roll 0.02 + drag 0.01 x speed per frame, Barry 30 Nov; the old 0.983 is the CLASSIC option in Settings > BALL FEEL). Change these only with Barry's say-so.
+- Agreed so far: 3-on-3 with rolling subs, no offside, cards (no sin bin), league draws (3-1-0), added time, advantage, grass ball friction (BALL in engine.js: roll 0.02 + drag 0.01 x speed per frame, Barry 30 Nov; the old 0.983 is the CLASSIC option in Settings > BALL FEEL). Weather matches (weather.js, Barry 30 Nov): about 1 in 3 match days rain or a heavy pitch; Settings can keep them clear. Change these only with Barry's say-so.
 - Never build anything listed under "Ask Barry first" in `NIGHTLY-LIST.md`.
 - Never rename save keys; migrate old saves on load.
 
