@@ -27,7 +27,8 @@ const WEATHER = {
 };
 WEATHER.rain.fx.slip = 0.015;                                                     // a wet pitch: the odd slip too
 const WX_ODDS = [['clear', 0.64], ['rain', 0.18], ['heavy', 0.11], ['snow', 0.07]];
-// (Nov 30, Barry) BOOTS IN THE WEATHER: on a clear day every boot style is the same; on a rough day some grip better.
+// (Nov 30, Barry) BOOTS IN THE WEATHER, an OPTION (Settings > Gameplay > BOOT GRIP IN WEATHER, S.bootGrip, off by
+// default: boot styles are cosmetic only, Barry's rule). When on: on a clear day every style is the same; on a rough day some grip better.
 // +1: a touch quicker (x1.03) and half as likely to slip; -1: a touch slower (x0.97) and slips more (x1.5).
 const BOOT_GRIP = {
   classic: { rain: 0, heavy: 0, snow: 0, why: 'the all-rounder: never better, never worse' },
@@ -38,10 +39,10 @@ const BOOT_GRIP = {
   street:  { rain: -1, heavy: -1, snow: 1, why: 'a flat rubber sole: hopeless in mud, but like trainers in snow' },
 };
 const WX_GRIP_SPD = 0.03, WX_GRIP_SLIP = [1.5, 1, 0.5];
-function wxGripLevel(p) { const k = WXS.key; if (k === 'clear' || !p || p.g) return 0; const cut = typeof bootCutOf === 'function' ? bootCutOf(p) : 'classic'; return ((BOOT_GRIP[cut] || BOOT_GRIP.classic)[k]) || 0; }
-function wxGrip(p) { return WXS.key === 'clear' ? 1 : 1 + WX_GRIP_SPD * wxGripLevel(p); }   // engine.js baseSpeed
+function wxGripLevel(p) { const k = WXS.key; if (k === 'clear' || !p || p.g || !S.bootGrip) return 0; const cut = typeof bootCutOf === 'function' ? bootCutOf(p) : 'classic'; return ((BOOT_GRIP[cut] || BOOT_GRIP.classic)[k]) || 0; }
+function wxGrip(p) { return WXS.key === 'clear' || !S.bootGrip ? 1 : 1 + WX_GRIP_SPD * wxGripLevel(p); }   // engine.js baseSpeed
 // the best boot styles for a weather (the pre-match tip)
-function wxBestBoots(k) { return Object.keys(BOOT_GRIP).filter(c => BOOT_GRIP[c][k] > 0).map(c => String(GEAR_OPTS.bootcut[c] || c).replace(' ★', '')); }
+function wxBestBoots(k) { if (!S.bootGrip) return []; return Object.keys(BOOT_GRIP).filter(c => BOOT_GRIP[c][k] > 0).map(c => String(GEAR_OPTS.bootcut[c] || c).replace(' ★', '')); }
 const WX_KEYS = Object.keys(WEATHER);
 // a number 0..1 from a string (the same string always gives the same number), or random
 function wxRand(seed) {
@@ -233,7 +234,7 @@ function wxPrints(k) {
 
 // (Nov 30) the boot's grip at a glance (the Look Studio's boot style buttons): WET / MUD / SNOW, green up, red down
 function bootGripTag(cut) {
-  const G = BOOT_GRIP[cut]; if (!G || typeof h !== 'function') return null;
+  const G = BOOT_GRIP[cut]; if (!G || typeof h !== 'function' || !S.bootGrip) return null;   // only with the option on
   const bit = (lab, v) => h('span', { style: { color: v > 0 ? '#5ee07a' : v < 0 ? '#ff8a7a' : '#7a83a8', marginRight: '3px' } }, lab + (v > 0 ? '▲' : v < 0 ? '▼' : '·'));
   return h('div', { class: 'bootgrip', style: { fontSize: '7px', marginTop: '2px', whiteSpace: 'normal', lineHeight: '1.3', textAlign: 'center' }, 'data-help': 'In the weather: ' + G.why + '. On a dry day every boot style is the same.' }, bit('WET', G.rain), ' ', bit('MUD', G.heavy), ' ', bit('SNOW', G.snow));
 }
