@@ -258,3 +258,7 @@ The live to-do list is NIGHTLY-LIST.md in the Pixel-Soccer repo. Background:
 - Weather: WEATHER (weather.js) fx per kind (snow: slip), WX_ODDS, BOOT_GRIP (per boot style), WX_GRIP_SPD 0.03, WX_GRIP_SLIP. Headers and volleys: STRIKE (engine.js), odds in STRIKE.odds.
 - fight.js is still loaded (other files call it) but never triggers.
 - Overload and Hold Out challenges keep 4v3 / 3v2 as optional arcade modes.
+
+
+## Half-time show (Barry, 30 Nov, decided in the Pixel Lacrosse chat)
+- The Mower at half-time is to be replaced by a half-time show with the home club's dance squad (cheerleaders), the same idea as Pixel Lacrosse's intermission (`game/js/laxcheer.js` in OrigarBarry/Pixel-Lacrosse). On the to-do list under Next up.
