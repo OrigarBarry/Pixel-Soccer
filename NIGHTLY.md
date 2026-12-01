@@ -2,6 +2,10 @@
 
 The two reports below were written before this repository existed and were first kept in the Claude project (claude/pixel-soccer-nightly.md). From 25 Nov 2026 the nightly run writes here.
 
+## 30 Nov 2026, late night 3 (Pixel Soccer project chat): boots back to cosmetic only by default
+
+**Short version:** Barry pointed out we had agreed boot styles are cosmetic only. Boot grip in the weather is now a choice: **Settings > Gameplay > BOOT GRIP IN WEATHER**, **OFF (LOOKS ONLY)** by default. Off: every boot style plays the same in all weather, the Look Studio shows no grip labels and the forecast names no best boots. On: everything from the previous entry. [Settings picture](nightly/2026-11-30/boot-grip-setting.png). Tested both ways plus 2 snow matches (all slips at neutral grip with it off), zero errors. Page versions: started from **1796084505-1e0b**, published **1796085262-8058** (live).
+
 ## 30 Nov 2026, late night 2 (Pixel Soccer project chat, not a nightly run): snow days and boots in the weather
 
 **Short version:** both of Barry's picks, published and tested (zero errors).

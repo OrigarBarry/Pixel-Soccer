@@ -248,6 +248,8 @@ Barry: yes to both ideas from Round 23 (snow days; let boot styles suit the weat
 - Help: the WEATHER How to Play entry and the Settings hint mention snow and boots.
 - Tests: 8 snow matches (goals 3.75, slips 3.1 a match; first try at slip 0.06 / spill 0.08 / reb 0.6 gave 1.5 slips and 5.75 goals over 4, so tuned), 4 rain (0.25 slips), 4 random; studio boot grip tags, snow forecast, snow pitch and ball screenshots. Zero page errors, no stalled restarts.
 
+- **Boot grip becomes an option** (Barry, Nov 30, version 1796085262-8058): "did we not agree that boots were cosmetic only?" They were (Round 17); the weather grip was offered and accepted in Round 23's suggestions without saying clearly that it reversed that rule. Now S.bootGrip (SETTING_KEYS 'bootGrip', Settings > Gameplay > BOOT GRIP IN WEATHER, default off = undefined): wxGripLevel / wxGrip return neutral, wxBestBoots returns nothing and bootGripTag draws nothing unless it's on. **Boot styles are cosmetic only by default; don't change that without Barry.** Lesson: when an idea would reverse one of Barry's decisions, ask that as its own question.
+
 ## Known leftovers / ideas
 The live to-do list is NIGHTLY-LIST.md in the Pixel-Soccer repo. Background:
 - Goal rate about 4–5 a match: Barry is happy with it (24 Nov). Levers if that changes: GK_REACH (1.9), GK.chal (26), ADDED. Ball feel: BALL (roll, drag, skid, check) in engine.js.

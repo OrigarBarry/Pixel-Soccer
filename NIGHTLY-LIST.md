@@ -26,12 +26,13 @@ The nightly run takes the top unticked item under "Next up". Barry and his chats
 - [x] **Headers and volleys** (Barry, 30 Nov night, 1796083782-d2e6): five moves with their own poses and sounds: jumping HEADER, DIVING HEADER, VOLLEY, SCISSOR KICK, BICYCLE KICK (rare); the acrobatic ones stop the game for a beat, make the crowd gasp, are harder to aim and leave him on the grass; their own goal calls.
 - [x] **Weather matches** (Barry, 30 Nov night, 1796083782-d2e6): about 1 match day in 3 is RAIN (ball skids on, slides go further, keepers spill) or a HEAVY PITCH (ball dies in the mud, legs tire, a step slower). Puddles and falling rain with its sound, or mud with flecks flying. Season games show the forecast before kickoff; Quick Play has a WEATHER pick; Settings > Gameplay > WEATHER can keep every match clear.
 
-- [x] **Snow days and boot grip** (Barry, 30 Nov late night, 1796084505-1e0b): SNOW is the fourth weather (about 1 match day in 14): white pitch with blue lines, orange ball, snow falling, footprints and slide scrapes that build up, players slipping on sharp turns (about 3 a match; a slip loses the ball). Boot styles grip differently in rain, mud and snow (a touch quicker and half the slips, or a touch slower and more slips); shown under each boot style in the Look Studio and as BEST BOOTS on the forecast.
+- [x] **Snow days and boot grip** (Barry, 30 Nov late night, 1796084505-1e0b): SNOW is the fourth weather (about 1 match day in 14): white pitch with blue lines, orange ball, snow falling, footprints and slide scrapes that build up, players slipping on sharp turns (about 3 a match; a slip loses the ball). Boot grip in the weather is an OPTION (Settings > Gameplay > BOOT GRIP IN WEATHER, off by default, 1796085262-8058): when on, boot styles grip differently in rain, mud and snow, shown under each boot style in the Look Studio and as BEST BOOTS on the forecast.
 
 ## Ask Barry first
 (Nothing waiting. Barry said yes to all three set-piece ideas on 30 Nov; see below.)
 
 ## Barry's decisions
+- 30 Nov 2026 (later): **Boot styles stay cosmetic only by default.** Barry: boot grip in the weather becomes a Settings option (BOOT GRIP IN WEATHER), off unless the player turns it on. Done (1796085262-8058).
 - 30 Nov 2026: **Snow days** (white pitch, orange ball, footprints, slips) and **boots in the weather** (boot styles grip differently on rough days; on a dry day they are still looks only). This changes the earlier "boot styles are cosmetic only" decision for weather matches. Done (1796084505-1e0b).
 - 30 Nov 2026: **Headers and volleys that feel special** (a strike pose and a meatier sound) and **weather matches** (rain or a heavy pitch on some match days). Done (1796083782-d2e6).
 - 30 Nov 2026: **Ball friction** ("ball friction is HUGE! go ahead"): replaced the agreed 0.983 with grass friction (BALL in engine.js, default pitch GRASS); the old feel stays selectable as CLASSIC in Settings > BALL FEEL.
