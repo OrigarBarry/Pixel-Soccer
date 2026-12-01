@@ -2,6 +2,15 @@
 
 The two reports below were written before this repository existed and were first kept in the Claude project (claude/pixel-soccer-nightly.md). From 25 Nov 2026 the nightly run writes here.
 
+## 30 Nov 2026, late night 2 (Pixel Soccer project chat, not a nightly run): snow days and boots in the weather
+
+**Short version:** both of Barry's picks, published and tested (zero errors).
+- **Snow days.** A fourth weather, about one match day in 14: the pitch is white with the lines swept and painted blue, out comes the orange ball, snow falls with a low winter wind, and footprints, slide scrapes (the grass shows through) and the ball's track build up over the match (mud gets footprints too). The ball slows in the snow and barely bounces. Players can lose their footing on a sharp turn at speed ("SLIPPED!": down for a moment, and he loses the ball if he had it), about 3 times a match; the odd slip in the rain too. Keepers have slightly colder hands. Pictures: [snow match](nightly/2026-11-30/weather-snow.png), [the orange ball](nightly/2026-11-30/weather-snow-orange-ball.png), [forecast](nightly/2026-11-30/weather-forecast-snow.png).
+- **Boots in the weather.** On a dry day every boot style is still the same. In rain, mud or snow some grip better (a touch quicker, half as many slips) and some worse (a touch slower, more slips): Classic never changes; Speed is good in the wet, poor in mud and snow; Classic Leather is good in mud and snow; Power is good in mud, poor in the wet; Sock is good in the wet, poor in snow; Street is poor in rain and mud but good in snow (like trainers). The Look Studio shows WET / MUD / SNOW under each boot style ([picture](nightly/2026-11-30/boot-grip-studio.png)), and the forecast names the BEST BOOTS for the day. Computer players are seeded a mix of styles, so it cuts both ways.
+- Tested: 8 snow matches (about 3.8 goals and 3 slips a match; players in poor-grip boots slip more), 4 rain, 4 random-weather; screenshots of the pitch, ball, studio and forecast. No stalled restarts.
+- Page versions: started from **1796083782-d2e6**, published **1796084505-1e0b** (live). To roll back, republish 1796083782-d2e6.
+- For the developer chat: notes/conversion-notes.md, Round 24.
+
 ## 30 Nov 2026, late night (Pixel Soccer project chat, not a nightly run): headers, volleys and weather
 
 **Short version:** both of Barry's picks, published and tested (zero errors).

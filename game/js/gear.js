@@ -21,7 +21,7 @@ const GEAR_OPTS = {
   catcher: { classic: 'Flat palm', pro: 'Roll finger', hweb: 'Negative cut', stripe: 'Finger saves', retro: 'Vintage cotton' },
   blocker: { classic: 'Plain backs', pro: 'Stripe backs', logo: 'Team badge', split: 'Two-tone', retro: 'Vintage' },
   gstick: { classic: 'Classic', pro: 'Pro', carbon: 'Carbon', flag: 'Team colours', retro: 'Vintage' },
-  bootcut: { classic: 'Classic', speed: 'Speed', leather: 'Classic leather', power: 'Power', sock: 'Sock boot ★', street: 'Street ★' },   // (Nov 30) the boot's SHAPE: cosmetic only, each with its own kick sound
+  bootcut: { classic: 'Classic', speed: 'Speed', leather: 'Classic leather', power: 'Power', sock: 'Sock boot ★', street: 'Street ★' },   // (Nov 30) the boot's SHAPE, each with its own kick sound; looks only on a dry day, a little grip in the weather (weather.js BOOT_GRIP)
   pads: { white: 'White shin pads', team: 'Team shin pads', black: 'Black shin pads', brown: 'Vintage brown', retro: 'Retro tan', stripes: 'Racing stripe', gold: 'Gold shin pads ★' },
 };
 const GEAR_DEFAULT = { helmet: 'team', visor: 'none', gloves: 'team', skates: 'black', bootcut: 'classic', stick: 'white', tape: 'none', jersey: 'standard', shorts: 'standard', socks: 'team', mask: 'team', pads: 'white', catcher: 'classic', blocker: 'classic', gstick: 'classic' };

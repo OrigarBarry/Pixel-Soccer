@@ -19,8 +19,29 @@ const WEATHER = {
   heavy: { name: 'HEAVY PITCH', icon: '🟫', short: 'THE BALL STICKS IN THE MUD', desc: 'Mud after a week of rain: the ball dies in the mud and barely bounces, legs tire faster and everyone is a step slower.',
     fx: { ball: { roll: 1.55, drag: 1.25, skidT: 0.4, skidKeep: 0.82, checkKeep: 0.75, hop: 1.8 }, spd: 0.94, stam: 1.3, slide: 0.85, reb: 0.4, spill: 0.04 },
     say: ["A HEAVY PITCH TONIGHT. THE BALL WILL STICK IN THAT MUD.", "IT'S A QUAGMIRE OUT THERE. LEGS WILL TIRE EARLY.", 'MUD IN BOTH GOALMOUTHS. PASSES WILL NEED SOME WEIGHT TONIGHT.'] },
+  // (Nov 30, Barry) SNOW DAYS: a white pitch with the lines swept and painted blue, an orange ball, footprints that
+  // build up over the match, snow falling, and players losing their footing on sharp turns now and then
+  snow: { name: 'SNOW', icon: '❄', short: 'ORANGE BALL, WATCH YOUR FOOTING', desc: 'Snow on the pitch: an orange ball that slows in the snow and barely bounces, players can slip on a sharp turn, and keepers have cold hands.',
+    fx: { ball: { roll: 1.4, drag: 1.15, skidT: 0.3, skidKeep: 0.8, checkKeep: 0.6, hop: 2.0 }, spd: 0.96, stam: 1.15, slide: 1.12, reb: 0.3, spill: 0.05, slip: 0.09 },
+    say: ['SNOW AT KICKOFF! OUT COMES THE ORANGE BALL.', "IT'S A WINTER WONDERLAND OUT THERE. WATCH YOUR FOOTING, LADS.", 'THE GROUNDSTAFF HAVE SWEPT THE LINES. IT WILL BE SLIPPERY TONIGHT.'] },
 };
-const WX_ODDS = [['clear', 0.68], ['rain', 0.2], ['heavy', 0.12]];
+WEATHER.rain.fx.slip = 0.015;                                                     // a wet pitch: the odd slip too
+const WX_ODDS = [['clear', 0.64], ['rain', 0.18], ['heavy', 0.11], ['snow', 0.07]];
+// (Nov 30, Barry) BOOTS IN THE WEATHER: on a clear day every boot style is the same; on a rough day some grip better.
+// +1: a touch quicker (x1.03) and half as likely to slip; -1: a touch slower (x0.97) and slips more (x1.5).
+const BOOT_GRIP = {
+  classic: { rain: 0, heavy: 0, snow: 0, why: 'the all-rounder: never better, never worse' },
+  speed:   { rain: 1, heavy: -1, snow: -1, why: 'light blades bite a wet top, but sink in mud and skate on snow' },
+  leather: { rain: 0, heavy: 1, snow: 1, why: 'long screw-in studs: made for mud and snow' },
+  power:   { rain: -1, heavy: 1, snow: 0, why: 'chunky studs dig into mud, but clog on a wet top' },
+  sock:    { rain: 1, heavy: 0, snow: -1, why: 'snug and quick in the wet, cold and slippy in snow' },
+  street:  { rain: -1, heavy: -1, snow: 1, why: 'a flat rubber sole: hopeless in mud, but like trainers in snow' },
+};
+const WX_GRIP_SPD = 0.03, WX_GRIP_SLIP = [1.5, 1, 0.5];
+function wxGripLevel(p) { const k = WXS.key; if (k === 'clear' || !p || p.g) return 0; const cut = typeof bootCutOf === 'function' ? bootCutOf(p) : 'classic'; return ((BOOT_GRIP[cut] || BOOT_GRIP.classic)[k]) || 0; }
+function wxGrip(p) { return WXS.key === 'clear' ? 1 : 1 + WX_GRIP_SPD * wxGripLevel(p); }   // engine.js baseSpeed
+// the best boot styles for a weather (the pre-match tip)
+function wxBestBoots(k) { return Object.keys(BOOT_GRIP).filter(c => BOOT_GRIP[c][k] > 0).map(c => String(GEAR_OPTS.bootcut[c] || c).replace(' ★', '')); }
 const WX_KEYS = Object.keys(WEATHER);
 // a number 0..1 from a string (the same string always gives the same number), or random
 function wxRand(seed) {
@@ -43,7 +64,7 @@ function weatherStart(cfg) {
   WXS.key = k; WXS.said = false; S.wx = k;
   const fx = WEATHER[k].fx;
   Object.assign(WXF, { ball: Object.assign({}, fx.ball), spd: fx.spd, stam: fx.stam, slide: fx.slide, reb: fx.reb, spill: fx.spill });
-  WXS.ground = null;                                                             // built on the first frame drawn
+  WXS.ground = null; WXS.prints = null;                                          // built on the first frame drawn
   WXS.seed = Math.floor(wxRand((cfg && cfg.teams && cfg.teams.map(t => t && (t.nick || t.abbr)).join('-')) || 'x') * 1e9);
 }
 function weatherStop() {
@@ -60,33 +81,36 @@ function weatherTick() {
     if (W0.say && !S.demo) say(W0.say, 1, 0.9);
     floaters.push({ x: CX, y: CY - 50, text: W0.name + ' · ' + W0.short, life: 120, color: k === 'rain' ? '#bfe0ff' : '#e0b98a' });
   }
-  wxSound(k === 'rain' && live ? 1 : 0);
+  wxSound(live && (k === 'rain' || k === 'snow') ? 1 : 0, k);
   if (S.fastSim) return;
   const sp = Math.hypot(puck.vx || 0, puck.vy || 0);
-  if (!puck.owner && sp > 1.6 && !(puck.h > 1) && Math.random() < (k === 'rain' ? 0.7 : 0.35))   // the ball sprays water / throws up mud
+  if (k !== 'snow' && !puck.owner && sp > 1.6 && !(puck.h > 1) && Math.random() < (k === 'rain' ? 0.7 : 0.35))   // the ball sprays water / throws up mud
     particles.push({ x: puck.x - puck.vx * 1.5 + rand(-1, 1), y: puck.y - puck.vy * 1.5, vx: -puck.vx * 0.25 + rand(-0.4, 0.4), vy: -puck.vy * 0.25 - rand(0, 0.5), life: rand(8, 16), color: k === 'rain' ? '#d6ecff' : (Math.random() < 0.5 ? '#5b4128' : '#7a5a37') });
   for (const p of skaters) {
     if (p.on === false) continue;
     const v = Math.hypot(p.vx || 0, p.vy || 0), sliding = p.slide > 0;
-    if ((sliding && Math.random() < 0.8) || (v > 1.7 && Math.random() < (k === 'rain' ? 0.12 : 0.2)))
-      for (let i = 0; i < (sliding ? 2 : 1); i++) particles.push({ x: p.x + rand(-3, 3), y: p.y + rand(-1, 1), vx: -(p.vx || 0) * 0.3 + rand(-0.6, 0.6), vy: -(p.vy || 0) * 0.3 - rand(0.2, 0.8), life: rand(8, 18), color: k === 'rain' ? '#cfe8ff' : (i ? '#4e3822' : '#6e5232') });
+    if ((sliding && Math.random() < 0.8) || (v > 1.7 && Math.random() < (k === 'rain' ? 0.12 : k === 'snow' ? 0.15 : 0.2)))
+      for (let i = 0; i < (sliding ? 2 : 1); i++) particles.push({ x: p.x + rand(-3, 3), y: p.y + rand(-1, 1), vx: -(p.vx || 0) * 0.3 + rand(-0.6, 0.6), vy: -(p.vy || 0) * 0.3 - rand(0.2, 0.8), life: rand(8, 18), color: k === 'rain' ? '#cfe8ff' : k === 'snow' ? '#ffffff' : (i ? '#4e3822' : '#6e5232') });
   }
+  wxSlips(k);
+  if (k === 'snow' || k === 'heavy') wxPrints(k);
   if (k === 'rain' && puck.bounced && puck.h < 0.5 && WXS.lastBounce !== puck.bounced) { WXS.lastBounce = puck.bounced;   // a splash where it lands
     for (let i = 0; i < 6; i++) particles.push({ x: puck.x, y: puck.y, vx: rand(-1.2, 1.2), vy: rand(-1.5, -0.2), life: rand(8, 14), color: '#e6f4ff' }); }
 }
 // the rain's hiss on the roof and the pitch (a looped noise, faded in and out)
-function wxSound(on) {
+function wxSound(on, k) {
   if (typeof AC === 'undefined' || !AC || !master || !noiseBuf) return;
   try {
+    if (WXS.sound && on && WXS.sound.k !== k) { try { WXS.sound.s.stop(); } catch (e) {} WXS.sound = null; }   // rain hiss <-> snow wind
     if (!WXS.sound && on) {
-      const s = AC.createBufferSource(); s.buffer = noiseBuf; s.loop = true; s.playbackRate.value = 0.7;
-      const hp = AC.createBiquadFilter(); hp.type = 'bandpass'; hp.frequency.value = 3200; hp.Q.value = 0.4;
+      const s = AC.createBufferSource(); s.buffer = noiseBuf; s.loop = true; s.playbackRate.value = k === 'snow' ? 0.35 : 0.7;
+      const hp = AC.createBiquadFilter(); hp.type = 'bandpass'; hp.frequency.value = k === 'snow' ? 420 : 3200; hp.Q.value = k === 'snow' ? 0.7 : 0.4;   // snow: a low winter wind
       const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 7000;
       const g = AC.createGain(); g.gain.value = 0;
       s.connect(hp).connect(lp).connect(g).connect(master); s.start();
-      WXS.sound = { s, g, on: 0 };
+      WXS.sound = { s, g, on: 0, k };
     }
-    if (WXS.sound && WXS.sound.on !== on) { WXS.sound.on = on; WXS.sound.g.gain.setTargetAtTime(on && S.sound ? 0.05 : 0, AC.currentTime, on ? 0.6 : 0.25); }
+    if (WXS.sound && WXS.sound.on !== on) { WXS.sound.on = on; WXS.sound.g.gain.setTargetAtTime(on && S.sound ? (k === 'snow' ? 0.06 : 0.05) : 0, AC.currentTime, on ? 0.6 : 0.25); }
   } catch (e) {}
 }
 // ---------- drawing (world space)
@@ -96,14 +120,26 @@ function weatherGround() {
   const gk = k + ':' + WXS.seed;
   if (WXS.groundKey !== gk || !WXS.ground) { WXS.ground = wxBuildGround(k); WXS.groundKey = gk; }
   ctx.drawImage(WXS.ground, 0, 0, W, H);
+  if (WXS.prints) ctx.drawImage(WXS.prints.cv, 0, 0, W, H);                       // footprints, slide marks and the ball's track
 }
+const SNOW_EDGE = 24;                                                             // snow on the grass apron beside the touchlines too
 function wxBuildGround(k) {
   const SC = 2, cv = document.createElement('canvas'); cv.width = W * SC; cv.height = H * SC;
   const c = cv.getContext('2d'); c.scale(SC, SC);
   let seed = WXS.seed || 1; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const pl = TL_L, pr = TL_R, pt = GL_TOP, pb = GL_BOT;
-  c.save(); c.beginPath(); c.rect(pl, pt, pr - pl, pb - pt); c.clip();
-  if (k === 'rain') {
+  c.save(); c.beginPath(); if (k === 'snow') c.rect(R.l - SNOW_EDGE, R.t, R.r - R.l + SNOW_EDGE * 2, R.b - R.t); else c.rect(pl, pt, pr - pl, pb - pt); c.clip();   // snow covers the run-off too
+  if (k === 'snow') {
+    c.fillStyle = 'rgba(244,248,255,0.9)'; c.fillRect(R.l - SNOW_EDGE, R.t, R.r - R.l + SNOW_EDGE * 2, R.b - R.t);   // a blanket of snow
+    for (let i = 0; i < 900; i++) { c.fillStyle = rnd() < 0.5 ? 'rgba(205,218,238,0.6)' : 'rgba(255,255,255,0.9)'; c.fillRect(pl + rnd() * (pr - pl), pt + rnd() * (pb - pt), 1 + (rnd() < 0.2), 1); }   // drifts
+    // the lines swept clear and painted blue
+    c.strokeStyle = '#2f62d8'; c.lineWidth = 1.6;
+    c.strokeRect(pl, pt, pr - pl, pb - pt);
+    c.beginPath(); c.moveTo(pl, CY); c.lineTo(pr, CY); c.stroke();
+    c.beginPath(); c.arc(CX, CY, CIRCLE_R, 0, Math.PI * 2); c.stroke();
+    c.fillStyle = '#2f62d8'; c.beginPath(); c.arc(CX, CY, 1.6, 0, Math.PI * 2); c.fill();
+    for (const [gy, d] of [[pt, 1], [pb, -1]]) { c.strokeRect(CX - SIX_HW, Math.min(gy, gy + d * SIX_D), SIX_HW * 2, SIX_D); c.beginPath(); c.arc(CX, gy + d * PEN_SPOT, 1.4, 0, Math.PI * 2); c.fill(); }
+  } else if (k === 'rain') {
     c.fillStyle = 'rgba(12,32,60,0.16)'; c.fillRect(pl, pt, pr - pl, pb - pt);          // the whole pitch darker, wet
     const spots = [];                                                                // puddles: goalmouths, the middle, a few anywhere
     for (const gy of [pt + 22, pb - 22]) for (let i = 0; i < 3; i++) spots.push([CX + (rnd() - 0.5) * 80, gy + (rnd() - 0.5) * 30, 6 + rnd() * 9]);
@@ -130,6 +166,16 @@ function weatherSky() {
   const k = WXS.key; if (k === 'clear') return;
   const vw = viewW(), vh = viewH();
   if (k === 'heavy') { ctx.fillStyle = 'rgba(40,34,26,0.10)'; ctx.fillRect(camX, camY, vw, vh); return; }
+  if (k === 'snow') {                                                                  // flakes drifting down and swaying
+    ctx.fillStyle = 'rgba(120,140,170,0.10)'; ctx.fillRect(camX, camY, vw, vh);
+    const n = Math.round(vw * vh / 1100), t = S.t || 0;
+    if (WXS.drops.length < n) for (let i = WXS.drops.length; i < n; i++) WXS.drops.push([wxRand('d' + i), wxRand('e' + i)]);
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    for (let i = 0; i < n; i++) { const a = WXS.drops[i][0], b = WXS.drops[i][1], fall = 0.6 + b * 0.7;
+      const x = camX + ((a * vw + Math.sin(t * 0.03 + i) * 6 + vw) % vw), y = camY + ((b * vh + t * fall) % vh), sz = b > 0.8 ? 1.6 : 1;
+      ctx.fillRect(x, y, sz, sz); }
+    return;
+  }
   ctx.fillStyle = 'rgba(16,26,48,0.16)'; ctx.fillRect(camX, camY, vw, vh);
   const n = Math.round(vw * vh / 900), t = S.t || 0;
   ctx.strokeStyle = 'rgba(205,225,255,0.38)'; ctx.lineWidth = 0.6; ctx.beginPath();
@@ -141,4 +187,53 @@ function weatherSky() {
   }
   ctx.stroke();
   if ((t & 3) === 0) for (let i = 0; i < 3; i++) particles.push({ x: camX + Math.random() * vw, y: camY + Math.random() * vh, vx: rand(-0.4, 0.4), vy: -rand(0.2, 0.6), life: rand(5, 9), color: '#dcefff' });   // splashes on the grass
+}
+
+// (Nov 30) SLIPPING: on snow (and now and then in the rain) a sharp turn at speed can take his feet away. Boots that grip
+// (BOOT_GRIP) halve it; boots that don't make it half as likely again. He goes down for a moment and loses the ball.
+function wxSlips(k) {
+  const base = WEATHER[k].fx.slip || 0; if (!base || S.phase !== 'live') return;
+  for (const p of skaters) {
+    if (p.on === false || p.g || p.stun > 0 || p.restart || p.slide > 0) { p._wxv = null; continue; }
+    const v = Math.hypot(p.vx || 0, p.vy || 0);
+    if (v < 1.4) { p._wxv = null; continue; }
+    const ux = p.vx / v, uy = p.vy / v, pv = p._wxv;
+    if (!pv) { p._wxv = [ux, uy, S.t]; continue; }
+    if (S.t - pv[2] < 8) continue;                                                  // his heading now vs. 8 frames ago
+    p._wxv = [ux, uy, S.t];
+    if (ux * pv[0] + uy * pv[1] > 0.55) continue;                                 // only a sharp cut (more than about 55 degrees)
+    const ch = base * WX_GRIP_SLIP[wxGripLevel(p) + 1] * (p.sprint ? 1.5 : 1);
+    if (Math.random() >= ch) continue;
+    p._wxv = null; p.stun = 22; p.stunType = 'trip'; p.vx *= 0.45; p.vy *= 0.45;
+    if (puck.owner === p && typeof releasePuck === 'function') releasePuck(p, p.vx * 1.4 + rand(-0.5, 0.5), p.vy * 1.4 + rand(-0.5, 0.5), 12);
+    if (!S.fastSim) { floaters.push({ x: p.x, y: p.y - 34, text: 'SLIPPED!', life: 40, color: k === 'snow' ? '#e8f2ff' : '#bfe0ff' }); if (sfx.bump) sfx.bump(0.4);
+      for (let i = 0; i < 8; i++) particles.push({ x: p.x + rand(-3, 3), y: p.y, vx: rand(-1.2, 1.2), vy: rand(-1.4, -0.2), life: rand(10, 20), color: k === 'snow' ? '#ffffff' : '#d6ecff' });
+      if (Math.random() < 0.35) say(["HE'S LOST HIS FOOTING!", 'DOWN HE GOES. NOTHING TO DO WITH THE DEFENDER!', 'THE CONDITIONS CLAIM ANOTHER ONE.'], 1, 0.5); }
+    if (MS && p.pl) { const st = pst(p.pl, p.team); st.slips = (st.slips || 0) + 1; }
+  }
+}
+// FOOTPRINTS (snow and mud): stamped onto their own layer as players run, so the pitch fills with tracks as the match
+// goes on; a slide tackle leaves a long scrape and a rolling ball a thin line
+function wxPrints(k) {
+  if (S.fastSim) return;
+  if (!WXS.prints) { const cv = document.createElement('canvas'); cv.width = W * 2; cv.height = H * 2; const c = cv.getContext('2d'); c.scale(2, 2); WXS.prints = { cv, c, n: 0 }; }
+  const P = WXS.prints, c = P.c, t = S.t || 0;
+  const foot = k === 'snow' ? 'rgba(120,140,170,0.45)' : 'rgba(52,36,20,0.38)', scrape = k === 'snow' ? 'rgba(110,150,110,0.45)' : 'rgba(50,34,18,0.40)';
+  for (const p of skaters) {
+    if (p.on === false) continue;
+    const v = Math.hypot(p.vx || 0, p.vy || 0);
+    if (p.slide > 0) { c.fillStyle = scrape; c.fillRect(p.x - 1.5, p.y - 0.5, 3, 2); continue; }   // the grass shows through
+    if (v < 0.5 || ((t + (p.id || 0)) % 7)) continue;
+    const side = ((t / 7) | 0) % 2 ? 1 : -1, nx = -(p.vy || 0) / v, ny = (p.vx || 0) / v;
+    c.fillStyle = foot; c.fillRect(p.x + nx * side * 1.6 - 0.8, p.y + ny * side * 1.6 - 0.5, 1.8, 1.3);
+  }
+  for (const g of goalies) if (g && g.on !== false && Math.hypot(g.vx || 0, g.vy || 0) > 0.4 && !(t % 9)) { c.fillStyle = foot; c.fillRect(g.x - 1, g.y, 2, 1); }   // the keeper wears his goalmouth bare
+  if (!puck.owner && !(puck.h > 1) && Math.hypot(puck.vx || 0, puck.vy || 0) > 0.6) { c.fillStyle = k === 'snow' ? 'rgba(160,180,200,0.22)' : 'rgba(60,42,22,0.18)'; c.fillRect(puck.x - 0.5, puck.y - 0.5, 1, 1); }
+}
+
+// (Nov 30) the boot's grip at a glance (the Look Studio's boot style buttons): WET / MUD / SNOW, green up, red down
+function bootGripTag(cut) {
+  const G = BOOT_GRIP[cut]; if (!G || typeof h !== 'function') return null;
+  const bit = (lab, v) => h('span', { style: { color: v > 0 ? '#5ee07a' : v < 0 ? '#ff8a7a' : '#7a83a8', marginRight: '3px' } }, lab + (v > 0 ? '▲' : v < 0 ? '▼' : '·'));
+  return h('div', { class: 'bootgrip', style: { fontSize: '7px', marginTop: '2px', whiteSpace: 'normal', lineHeight: '1.3', textAlign: 'center' }, 'data-help': 'In the weather: ' + G.why + '. On a dry day every boot style is the same.' }, bit('WET', G.rain), ' ', bit('MUD', G.heavy), ' ', bit('SNOW', G.snow));
 }

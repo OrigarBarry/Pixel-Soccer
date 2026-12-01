@@ -3321,7 +3321,7 @@ function updateRefs() {
 //  PHYSICS
 // ====================================================================
 // top speed from the Speed rating (5 = normal) and difficulty for CPU skaters
-function baseSpeed(p) { return (p.g ? 1 : WXF.spd) * 2.05 * (cpuT(p.team) && !S.autoAI ? DIFF[S.diff].cpuSpd : 1) * (0.86 + A(p, 'spd') * 0.028); }
+function baseSpeed(p) { return (p.g ? 1 : WXF.spd * (typeof wxGrip === 'function' ? wxGrip(p) : 1)) * 2.05 * (cpuT(p.team) && !S.autoAI ? DIFF[S.diff].cpuSpd : 1) * (0.86 + A(p, 'spd') * 0.028); }
 function stamOf(p) { return p.pl && MS ? (MS.stam[p.pl.id] ?? 100) : 100; }
 // BIG HITS COST STAMINA FOR GOOD: every big hit takes a chunk off the victim's MAXIMUM stamina for the rest of the game
 // (about 15%: more from a strong, heavy checker or from behind, less for a fit, sturdy player, 70% if he stays on his
@@ -5710,7 +5710,7 @@ function drawPuck() {
   ctx.fillStyle = 'rgba(10,40,10,.35)'; px(-1, 1, 3, 1);
   const zz = Math.round(z / SS), rr = ((puck.roll = (puck.roll || 0) + hyp(puck.vx, puck.vy) * 0.35) | 0) % 4;
   if (zz > 5) { ctx.fillStyle = 'rgba(10,40,10,.22)'; px(-2, 0, 5, 2); }                       // (high up: a bigger, softer shadow, and the ball looks closer)
-  ctx.fillStyle = '#ffffff'; px(-1, -2 - zz, 3, 3); px(-2, -1 - zz, 1, 1); px(2, -1 - zz, 1, 1);
+  ctx.fillStyle = S.wx === 'snow' ? '#ff7a1a' : '#ffffff'; px(-1, -2 - zz, 3, 3); px(-2, -1 - zz, 1, 1); px(2, -1 - zz, 1, 1);   // (Nov 30) the orange ball on a snow day
   if (zz > 10) { px(-2, -2 - zz, 1, 1); px(2, -2 - zz, 1, 1); px(-1, -3 - zz, 3, 1); }
   ctx.fillStyle = '#1b1d24'; px([-1, 0, 1, 0][rr], [-2, -1, -1, 0][rr] - zz, 1, 1);
   ctx.fillStyle = 'rgba(0,0,0,.22)'; px(-1, -zz, 3, 1);

@@ -219,7 +219,7 @@ function scrStudio(ctx) {
     if (cat.kind === 'gear') opts = Object.entries(GEAR_OPTS[cat.k]).map(([v, label]) => {
       const lockId = gearLockId(cat.k, v), lock = gearLocked(v, cat.k) && p.gear[cat.k] !== v && (gear0[p.id] || {})[cat.k] !== v, cv = fig(Object.assign({}, p.gear, { [cat.k]: v }), p.look, cat.k); if (lock) silhouette(cv);
       return h('button', { class: 'small gearopt' + (p.gear[cat.k] === v ? ' sel' : '') + (lock ? ' locked' : ''), title: lock ? unlockHint(lockId) : label,
-        onclick: () => { if (lock) return toast(unlockHint(lockId)); p.gear[cat.k] = v; if ((cat.k === 'bootcut' || cat.k === 'skates') && typeof bootTryOn === 'function') bootTryOn(p.gear.bootcut || 'classic'); redraw(); } }, cv, h('div', null, lock ? ' ???' : label.replace(' ★', ''))); });
+        onclick: () => { if (lock) return toast(unlockHint(lockId)); p.gear[cat.k] = v; if ((cat.k === 'bootcut' || cat.k === 'skates') && typeof bootTryOn === 'function') bootTryOn(p.gear.bootcut || 'classic'); redraw(); } }, cv, h('div', null, lock ? ' ???' : label.replace(' ★', '')), cat.k === 'bootcut' && !lock && typeof bootGripTag === 'function' ? bootGripTag(v) : null); });
     else opts = Array.from({ length: LOOK_PARTS[cat.k] }, (_, i2) => {
       const sw = cat.k === 'skin' ? SKIN_COL[i2] : cat.k === 'hair' ? (typeof HAIR !== 'undefined' && HAIR[i2]) : null;
       return h('button', { class: 'small gearopt' + (p.look[cat.k] === i2 ? ' sel' : ''), onclick: () => { p.look[cat.k] = i2; redraw(); } }, fig(p.gear, Object.assign({}, p.look, { [cat.k]: i2 })),
