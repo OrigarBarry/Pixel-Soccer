@@ -60,8 +60,9 @@ const clipStride = clip => ((clip && clip.v) || 1) >= 3 ? 8 : 6;
 const REC = { buf: [], total: 0, tick: 0, pids: [], pidKey: {}, pending: [], clips: [], goals: [], on: false };
 function recReset() { Object.assign(REC, { buf: [], total: 0, tick: 0, pids: [], pidKey: {}, pending: [], clips: [], goals: [], on: true, cuts: [], lastPh: null }); }
 function puckZ() {
+  if (typeof ballZ === 'function') return ballZ();                 // (Nov 30) the same height the game draws
   let z = 0; const sh = puck.shot;
-  if (!puck.owner && sh && !sh.done) z = sh.h * 9 * Math.sqrt(clamp(1 - Math.abs(sh.gy - puck.y) / sh.d0, 0, 1));
+  if (!puck.owner && sh && !sh.done) z = sh.h * NET_H * Math.sqrt(clamp(1 - Math.abs(sh.gy - puck.y) / sh.d0, 0, 1));
   if (puck.air) z = 11;
   return z;
 }

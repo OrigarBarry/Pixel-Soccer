@@ -1805,7 +1805,7 @@ function humanAim(p, wide = false, fromBody = false) {
   const facingOk = p.charge >= 0 || wide || Math.abs(angDiff(ta, fa)) < 1.6;
   if (inRange && facingOk) {
     const z = pickZone(p), pt = zonePoint(z.zone, z.side, g, true);
-    return { x: pt.x, y: gy - 1 - pt.h * 10, gx: pt.x, h: pt.h, zone: z.zone, side: z.side, on: true };
+    return { x: pt.x, y: gy - 1 - pt.h * NET_H, gx: pt.x, h: pt.h, zone: z.zone, side: z.side, on: true };
   }
   return { x: ox + p.fx * 90, y: oy + p.fy * 90, on: false };
 }
@@ -3539,8 +3539,11 @@ function puckNets(prevX, prevY) {
         }
       }
       if (Math.abs(puck.x - CX) <= GOAL_HW - 0.5) {
+        // (Nov 30, looks only) it carries on into the net and hits the back of it: the same goal at the same moment
+        const sp = hyp(puck.vx, puck.vy); puck.netN = NETS.indexOf(n); puck.netGo = clamp(sp * 0.55, 0.5, 3.2);
         puck.inNet = true; puck.x = clamp(puck.x, CX - GOAL_HW + 2, CX + GOAL_HW - 2); sfx.twine();
-        puck.y = n.lineY - n.front * 6; puck.vx *= 0.1; puck.vy = 0;
+        puck.y = n.lineY - n.front * 2; puck.vx *= 0.1; puck.vy = 0; puck.vh = Math.min(puck.vh || 0, 0.6);
+        if (!(puck.h > 0) && puck.ghZ > 0) { puck.h = puck.ghZ; puck.vh = 0; } puck.ghZ = 0;   // (in the net its height is only drawn)
         scoreGoal(1 - n.team);
         return true;
       }
@@ -3550,6 +3553,9 @@ function puckNets(prevX, prevY) {
       say(['DING! OFF THE WOODWORK!', 'OFF THE POST! SO CLOSE!', 'HE RINGS IT OFF THE POST!'], 2);
       continue;
     }
+    { const ni = NETS.indexOf(n), d = (n.lineY - puck.y) * n.front, sp = hyp(puck.vx, puck.vy);   // (looks only) the side or back netting gives
+      if (sp > 0.8) { if (prevX <= n.x0 - PUCK_R || prevX >= n.x1 + PUCK_R) netHit(ni, 'side', puck.x, clamp(d, 1, NET_D), puck.h || 2, sp * 0.8, prevX < CX ? -1 : 1);
+        else netHit(ni, 'back', puck.x, NET_D, puck.h || 2, -sp * 0.7); } }
     if (prevX <= n.x0 - PUCK_R) { puck.x = n.x0 - PUCK_R - 0.1; puck.vx = -Math.abs(puck.vx) * 0.5; }
     else if (prevX >= n.x1 + PUCK_R) { puck.x = n.x1 + PUCK_R + 0.1; puck.vx = Math.abs(puck.vx) * 0.5; }
     else if (n.front > 0) { puck.y = n.y0 - PUCK_R - 0.1; puck.vy = -Math.abs(puck.vy) * 0.5; }
@@ -3882,7 +3888,21 @@ function firstTouch(p, sp) {
   if (press > 0.5 && q > 0.7 && Math.random() < 0.35) say(['LOVELY FIRST TOUCH, AND HE\'S AWAY FROM HIS MAN!', 'WHAT A TOUCH! HE TAKES IT INTO SPACE.', 'TOUCH AND GO!'], 1, 0.5);
 }
 function updatePuck() {
-  if (puck.inNet) { puck.vx *= 0.9; return; }
+  netFxTick();
+  if (puck.ghZ > 0) { puck.ghV = (puck.ghV || 0) + AIR.grav; puck.ghZ -= puck.ghV; if (puck.ghZ < 0.3 || puck.owner) puck.ghZ = 0; }
+  if (puck.inNet) {
+    // (Nov 30, looks only: the goal has already counted) the ball runs on into the net, ripples the back of it and drops
+    const n = NETS[puck.netN];
+    if (n && puck.netGo) {
+      const deep = (n.lineY - puck.y) * n.front, lim = NET_D - 2.5;
+      puck.y -= n.front * puck.netGo; puck.x = clamp(puck.x + puck.vx, CX - GOAL_HW + 2.5, CX + GOAL_HW - 2.5);
+      if (deep + puck.netGo >= lim && puck.netGo > 0) { puck.y = n.lineY - n.front * lim; netHit(puck.netN, 'back', puck.x, NET_D, puck.h || 1.5, puck.netGo * 1.3); puck.netGo = -puck.netGo * 0.14; }
+      if (deep < 1 && puck.netGo < 0) puck.netGo = 0;
+      puck.netGo *= 0.94; if (Math.abs(puck.netGo) < 0.03) puck.netGo = 0;
+    }
+    if (puck.h > 0 || puck.vh > 0) { puck.vh = (puck.vh || 0) - AIR.grav; puck.h += puck.vh; if (puck.h <= 0) { puck.h = 0; puck.vh = puck.vh < -0.8 ? -puck.vh * 0.3 : 0; } }
+    puck.vx *= 0.9; return;
+  }
   const o = puck.owner;
   if (o) {
     // stick-handling taps (only the puck carrier you can see)
@@ -3926,7 +3946,7 @@ function updatePuck() {
     if (sh && !sh.done) {
       const crossed = sh.gy === GL_TOP ? (py >= GL_TOP && puck.y < GL_TOP) : (py <= GL_BOT && puck.y > GL_BOT);
       if (crossed) {
-        sh.done = true;
+        sh.done = true; if (sh.cat !== 'over') { puck.ghZ = sh.h * NET_H; puck.ghV = 0; }   // (looks only: see ballZ)
         if (sh.cat === 'bar' && Math.abs(puck.x - CX) <= GOAL_HW + 1.5) {
           puck.y = sh.gy + (sh.gy === GL_TOP ? 2 : -2); puck.vy = -puck.vy * 0.45; puck.vx += rand(-1.6, 1.6); puck.shot = null;
           sfx.post(); excite(0.6);
@@ -5299,30 +5319,120 @@ function buildCrowd() {
 }
 
 // ---------- nets & lamps (world coords)
-function drawMesh(x0, y0, x1, y1) {
-  ctx.fillStyle = 'rgba(255,255,255,.75)';
-  for (let y = y0; y < y1; y += 1.5) for (let x = x0 + ((Math.round(y / 1.5)) % 2) * 0.75; x < x1; x += 1.5) ctx.fillRect(x, y, 0.5, 0.5);
+// (Nov 30, Barry: 'look better but be mechanically the same') A real box net with depth: side nets, a roof that slopes
+// down to the back net, a fine diamond mesh, and it bulges when the ball hits it. LOOKS ONLY: the goal is still
+// GOAL_HW wide, NET_D deep and NET_H to the underside of the bar (the drawn bar sits on top of that, so the frame looks
+// a touch taller but a ball under NET_H is always under the drawn bar). Side view: height goes up the screen.
+const NETV = { bar: 1.7, post: 1.6, backH: 11, persp: 0.05, mesh: 2.2 };
+const NETFX = [];                                   // ripples in the nets: { n, kind:'back'|'side', x, d, h, a, life, max, side }
+function netHit(n, kind, x, d, h, a, side) {        // (game code calls this: a ball landing in or against a net)
+  for (let i = NETFX.length - 1; i >= 0; i--) if (NETFX[i].n === n && NETFX[i].kind === kind) NETFX.splice(i, 1);
+  NETFX.push({ n, kind, x, d, h, a: Math.sign(a || 1) * clamp(Math.abs(a), 0.6, 4.5), life: 46, max: 46, side: side || 0 });
 }
-function drawNetTop() {
-  toWorld();
-  const x0 = CX - GOAL_HW, x1 = CX + GOAL_HW, y = GL_TOP;
-  ctx.fillStyle = 'rgba(10,40,10,.28)'; ctx.fillRect(x0 - 1, y - NET_D, x1 - x0 + 2, NET_D);
-  drawMesh(x0 + 1, y - NET_D - 5, x1 - 1, y - 1);
-  ctx.fillStyle = '#c9ced8'; ctx.fillRect(x0, y - NET_D - 5, x1 - x0, 1);
-  ctx.fillStyle = '#f6f6f2';
-  ctx.fillRect(x0 - 1, y - NET_H + 1, 1.4, NET_H - 0.5); ctx.fillRect(x1 - 0.4, y - NET_H + 1, 1.4, NET_H - 0.5);
-  ctx.fillRect(x0 - 1, y - NET_H, x1 - x0 + 2, 1.4);
-  ctx.fillStyle = '#ffffff'; ctx.fillRect(x0 - 1, y - 0.5, x1 - x0 + 2, 1);
+function netFxTick() { for (let i = NETFX.length - 1; i >= 0; i--) if (--NETFX[i].life <= 0) NETFX.splice(i, 1); }
+const netRoofH = d => NET_H - (NET_H - NETV.backH) * Math.pow(clamp(d / NET_D, 0, 1), 1.6);
+// one net's projection: (x across, d behind the line, h up) -> screen; the far net looks a hair narrower at the back,
+// the near one a hair wider (a little perspective, so the side nets read)
+function netProj(ni) {
+  const n = NETS[ni], f = n.front, k = -f * NETV.persp;
+  return (x, d, h) => [CX + (x - CX) * (1 + k * d / NET_D), n.lineY - f * d - h];
 }
-function drawNetBottom() {
-  toWorld();
-  const x0 = CX - GOAL_HW, x1 = CX + GOAL_HW, y = GL_BOT;
-  ctx.fillStyle = 'rgba(10,40,10,.28)'; ctx.fillRect(x0 - 1, y, x1 - x0 + 2, NET_D + 2);
-  drawMesh(x0, y - NET_H + 1.5, x1, y + NET_D);
-  ctx.fillStyle = '#f6f6f2';
-  ctx.fillRect(x0 - 1, y - NET_H + 1, 1.4, NET_H - 0.5); ctx.fillRect(x1 - 0.4, y - NET_H + 1, 1.4, NET_H - 0.5);
-  ctx.fillRect(x0 - 1, y - NET_H, x1 - x0 + 2, 1.4);
-  ctx.fillStyle = '#c9ced8'; ctx.fillRect(x0 - 1, y + NET_D - 1, x1 - x0 + 2, 1);
+// how far a point of the net is pushed by a ripple: back/roof points go deeper, side points go outward
+function netPush(ni, x, d, h, fx) {
+  let dd = 0, dx = 0;
+  if (!fx) return [0, 0];
+  for (const r of NETFX) {
+    if (r.n !== ni) continue;
+    const t = 1 - r.life / r.max, amp = r.a * Math.exp(-t * 3.2) * Math.cos(t * 9);   // a quick wobble that dies away
+    if (r.kind === 'back') {
+      const wx = 1 - ((x - r.x) / 15) ** 2, wh = 1 - ((h - r.h) / 10) ** 2;
+      if (wx > 0 && wh > 0) dd += amp * wx * wh * clamp(d / NET_D, 0, 1);
+    } else {
+      if (Math.sign(x - CX) !== r.side) continue;
+      const wd = 1 - ((d - r.d) / 8) ** 2, wh = 1 - ((h - r.h) / 9) ** 2;
+      if (wd > 0 && wh > 0) dx -= r.side * amp * 0.7 * wd * wh;            // pushed in, from outside
+    }
+  }
+  return [dx, dd];
+}
+// a panel of mesh: P(u, v) gives (x, d, h) for u, v in 0..1; lu, lv are its sizes in world units (for an even diamond)
+function netPanel(ni, P, lu, lv, col, lw, fx, fill) {
+  const pr = netProj(ni), pt = (u, v) => { const [x, d, h] = P(u, v), [dx, dd] = netPush(ni, x, d, h, fx); return pr(x + dx, d + dd, h); };
+  if (fill) {                                                                  // the faint shade the mesh casts
+    ctx.beginPath(); const e = [[0, 0], [1, 0], [1, 1], [0, 1]];
+    for (const [u, v] of e) { const [sx, sy] = pt(u, v); ctx.lineTo(sx, sy); }
+    ctx.closePath(); ctx.fillStyle = fill; ctx.fill();
+  }
+  ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath();
+  const s = NETV.mesh, span = lu + lv;
+  for (const sg of [1, -1]) for (let c = (sg > 0 ? 0 : -lv) + s * 0.5; c < (sg > 0 ? span : lu); c += s) {
+    // the line u*lu + sg*v*lv = c, clipped to the panel
+    let va = 0, vb = 1;
+    if (sg > 0) { va = Math.max(0, (c - lu) / lv); vb = Math.min(1, c / lv); } else { va = Math.max(0, -c / lv); vb = Math.min(1, (lu - c) / lv); }
+    if (vb <= va) continue;
+    const N = Math.max(2, Math.ceil((vb - va) * lv / 3));
+    for (let i = 0; i <= N; i++) { const v = va + (vb - va) * i / N, u = (c - sg * v * lv) / lu, [sx, sy] = pt(clamp(u, 0, 1), v); if (i) ctx.lineTo(sx, sy); else ctx.moveTo(sx, sy); }
+  }
+  ctx.stroke();
+}
+function netCable(ni, pts, col, lw, fx) {                                     // a rope along the net's edges
+  const pr = netProj(ni); ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath();
+  pts.forEach(([x, d, h], i) => { const [dx, dd] = netPush(ni, x, d, h, fx), [sx, sy] = pr(x + dx, d + dd, h); if (i) ctx.lineTo(sx, sy); else ctx.moveTo(sx, sy); });
+  ctx.stroke();
+}
+// the box of net behind the line (sides, roof, back), with its cables
+function drawNetBox(ni, near, fx) {
+  const x0 = CX - GOAL_HW, x1 = CX + GOAL_HW, W2 = x1 - x0, D = NET_D, bh = NETV.backH;
+  const sag = x => 0.9 * (1 - ((x - CX) / GOAL_HW) ** 2);                    // the roof droops in the middle
+  const col = near ? 'rgba(255,255,255,.62)' : 'rgba(236,240,246,.5)', lw = near ? 0.34 : 0.3, shade = near ? 'rgba(10,20,14,.10)' : 'rgba(10,20,14,.16)';
+  const back = (u, v) => [x0 + u * W2, D, v * bh * (1 - 0.06 * Math.sin(Math.PI * u))];
+  const roof = (u, v) => { const x = x0 + u * W2, d = v * D; return [x, d, netRoofH(d) - sag(x) * Math.sin(Math.PI * v)]; };
+  const side = xs => (u, v) => { const d = u * D; return [xs, d, v * netRoofH(d)]; };
+  // far net (seen from the front): back first, then the roof and sides over it. Near net (seen from behind): sides,
+  // roof, then the back net nearest you, over everything inside.
+  const order = near ? ['l', 'r', 'roof', 'back'] : ['back', 'l', 'r', 'roof'];
+  for (const o of order) {
+    if (o === 'back') netPanel(ni, back, W2, bh, col, lw, fx, shade);
+    else if (o === 'roof') netPanel(ni, roof, W2, D, col, lw, fx, shade);
+    else netPanel(ni, side(o === 'l' ? x0 : x1), D, NET_H, col, lw, fx, shade);
+  }
+  const rope = near ? '#dfe3ea' : '#c3c9d4', N = 16, along = [];
+  for (let i = 0; i <= N; i++) { const x = x0 + W2 * i / N; along.push([x, D, bh * (1 - 0.06 * Math.sin(Math.PI * i / N))]); }
+  netCable(ni, along, rope, 0.55, fx);                                         // the top of the back net
+  netCable(ni, [[x0, D, 0.2], [x1, D, 0.2]], rope, 0.5, fx);                    // pegged down along the grass
+  for (const xs of [x0, x1]) { const pts = []; for (let i = 0; i <= 8; i++) { const d = D * i / 8; pts.push([xs, d, netRoofH(d)]); } netCable(ni, pts, rope, 0.5, fx); }
+  // the two stanchions that hold the back corners up
+  const pr = netProj(ni);
+  for (const xs of [x0, x1]) { const [ax, ay] = pr(xs, D, 0), [, by] = pr(xs, D, bh); ctx.fillStyle = near ? '#aeb6c4' : '#8f98a8'; ctx.fillRect(ax - 0.4, Math.min(ay, by), 0.8, Math.abs(ay - by)); }
+}
+// the frame: posts and the bar (white, round-looking: a light edge and a shaded one), and the goal line
+function drawGoalFrame(ni) {
+  const n = NETS[ni], x0 = CX - GOAL_HW, x1 = CX + GOAL_HW, y = n.lineY, P = NETV.post, B = NETV.bar, top = y - NET_H - B;
+  ctx.fillStyle = 'rgba(10,40,10,.30)';                                         // their shadows on the grass
+  ctx.fillRect(x0 - P / 2 + 1, y - 0.2, 1.2, 1.4); ctx.fillRect(x1 - P / 2 + 1, y - 0.2, 1.2, 1.4);
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(x0 - 1, y - 0.5, x1 - x0 + 2, 1);    // the goal line between the posts
+  for (const xp of [x0, x1]) {
+    ctx.fillStyle = '#f6f6f2'; ctx.fillRect(xp - P / 2, top, P, y - top + 0.4);
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(xp - P / 2, top, P * 0.4, y - top + 0.4);
+    ctx.fillStyle = '#c8ccd4'; ctx.fillRect(xp + P / 2 - 0.45, top + B, 0.45, y - top - B + 0.4);
+  }
+  ctx.fillStyle = '#f6f6f2'; ctx.fillRect(x0 - P / 2, top, x1 - x0 + P, B);
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(x0 - P / 2, top, x1 - x0 + P, 0.55);
+  ctx.fillStyle = '#c8ccd4'; ctx.fillRect(x0 + P / 2, top + B - 0.45, x1 - x0 - P, 0.45);
+}
+function drawNetGround(ni) {                                                  // the net's shade on the grass inside
+  const n = NETS[ni], pr = netProj(ni), a = pr(CX - GOAL_HW, 0, 0), b = pr(CX + GOAL_HW, 0, 0), c = pr(CX + GOAL_HW, NET_D, 0), d = pr(CX - GOAL_HW, NET_D, 0);
+  ctx.fillStyle = 'rgba(10,40,10,.22)'; ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.lineTo(...c); ctx.lineTo(...d); ctx.closePath(); ctx.fill();
+}
+// far (top) goal: the box behind the ball, the frame in front of it. Near (bottom) goal: the frame behind, the box in front.
+function drawNetTop() { toWorld(); drawNetGround(0); drawNetBox(0, false, true); }
+function drawNetTopFront() { toWorld(); drawGoalFrame(0); }
+function drawNetBottom() { toWorld(); drawNetGround(1); drawGoalFrame(1); }
+function drawNetBottomBack() { toWorld(); drawNetBox(1, true, true); }
+function netItems(items, noFx) {                                              // (rink view and the jumbotron: same draw order)
+  const top = noFx ? () => { toWorld(); drawNetGround(0); drawNetBox(0, false, false); } : drawNetTop;
+  const bot = noFx ? () => { toWorld(); drawNetBox(1, true, false); } : drawNetBottomBack;
+  items.push({ y: GL_TOP - NET_D - 1, d: top }, { y: GL_TOP + 0.01, d: drawNetTopFront }, { y: GL_BOT, d: drawNetBottom }, { y: GL_BOT + NET_D + 1, d: bot });
 }
 // the benches: the players who are not on the ice (by their real colours and numbers), the head coach and an
 // assistant; players in the penalty box sit in the box across the ice
@@ -5460,7 +5570,7 @@ function drawWalkingPlayer(p) {
 const nearOK = (near, x) => !near || near(x);
 function worldItems(near) {
   const inter = S.screen === 'intermission' && !!S.inter, items = [];
-  if (!near) { items.push({ y: GL_TOP - 6, d: drawNetTop }); items.push({ y: GL_BOT, d: drawNetBottom }); }
+  if (!near) netItems(items);
   if (inter) items.push({ y: S.inter.zam.y, d: () => drawZamboni(S.inter.zam) });
   else {
     if (typeof drawPenBoxes === 'function') items.push({ y: -1e7, d: () => drawPenBoxes(near) });   // the penalty boxes and who's in them
@@ -5680,6 +5790,19 @@ function drawLogo(c, T, x, y, r, alpha = 1) { drawEmblemBadge(c, T, x, y, r, alp
 // ---------- sprites (sprite pixels, origin at the feet)
 // tripped: he staggers for a few frames, goes down, slides, then climbs back to his feet
 // goalie mask designs (5 x 5 at ox, oy)
+// (Nov 30) how high the ball LOOKS. A struck shot is modelled flat (puck.h stays 0) with its height as a fraction of the
+// crossbar (puck.shot.h); it used to be drawn at h x 9, from the old small goal, so a top-corner shot crossed the line
+// lower than halfway up the 19-high goal and one 'over the bar' passed visibly under it. Now: h x NET_H, so it goes
+// in where it was aimed, rings the bar AT the bar and clears it when it misses high. Looks only.
+function ballZ() {
+  let z = 0; const sh = puck.shot;
+  if (!puck.owner && sh && !sh.done) z = sh.h * NET_H * Math.sqrt(clamp(1 - Math.abs(sh.gy - puck.y) / sh.d0, 0, 1));
+  if (puck.h > 0) z = puck.h;
+  else if (puck.air) z = (puck.y < GL_TOP + 4 || puck.y > GL_BOT - 4) && Math.abs(puck.x - CX) < GOAL_HW + 8 ? NET_H + 4 : 11;   // over the bar: drawn over the net
+  if (puck.inNet) z = puck.h || 0;                                  // in the net: on the grass, or dropping to it
+  if (!puck.owner && puck.ghZ > z) z = puck.ghZ;                    // a shot past the line comes down, it doesn't snap to the grass
+  return z;
+}
 function drawPuck() {
   if (puck.owner && puck.owner.g) return;
   toWorld();
@@ -5692,10 +5815,7 @@ function drawPuck() {
   }
   ctx.fillStyle = 'rgba(255,255,255,.35)';
   for (const t of puck.trail) ctx.fillRect(t.x - 1.5, t.y - 0.5, 3, 1);
-  let z = 0;
-  const sh = puck.shot;
-  if (!puck.owner && sh && !sh.done) z = sh.h * 9 * Math.sqrt(clamp(1 - Math.abs(sh.gy - puck.y) / sh.d0, 0, 1));
-  if (puck.h > 0) z = puck.h; else if (puck.air) z = 11;
+  let z = ballZ();
   if (S.screen === 'replay') z = puck.rz || 0;
   else if (S.phase === 'faceoff' && S.fo && !S.so && S.fo.kick == null) {   // in the referee's hand, then dropped (a drop ball)
     const kd = S.fo.kind || FO_DROPS[0];
@@ -5824,7 +5944,7 @@ function drawAim(p) {
   if (charging && a.on) {   // the seven targets in the net; the chosen one glows
     const g = gk(1);
     for (const [z, sd] of [['high', -1], ['high', 1], ['mid', -1], ['mid', 1], ['low', -1], ['low', 1], ['five', 0]]) {
-      const pt = zonePoint(z, sd, g), sx = pt.x, sy = oppGoalY(0) - 1 - pt.h * 10;
+      const pt = zonePoint(z, sd, g), sx = pt.x, sy = oppGoalY(0) - 1 - pt.h * NET_H;   // (Nov 30: drawn at the real goal's heights; it used the old small goal's 10)
       const sel = a.zone === z && (z === 'five' || a.side === sd);
       const r = sel ? 2.4 + ((S.t >> 3) & 1) * 0.5 : 1.3;
       ctx.fillStyle = sel ? '#ffd23f' : 'rgba(255,255,255,.6)'; ctx.strokeStyle = 'rgba(15,20,45,.9)'; ctx.lineWidth = 0.8;

@@ -60,6 +60,7 @@ The nightly run takes the top unticked item under "Next up". Barry and his chats
 - 24 Nov 2026: main-menu backdrop and Settings camera preview still showed an ice rink. Fixed (grass pitch).
 
 ## Done
+- [x] **Box nets the ball goes into, and aiming check** (Barry, 30 Nov): real-looking nets with depth, a roof and a back net that ripples, a slightly taller frame; the goal itself is unchanged. Shots and the aim targets are now drawn at the real goal's heights. (30 Nov late night, version 1796100484-c589)
 - [x] **Bigger goals** (Barry, 25 Nov): 34 x 19 (was 28 x 16). Keepers reach further in step, a top keeper still covers the posts by moving across, and only keepers with good reflexes jump high enough to reach the top of the bar. About 6 goals a match (was about 5). (25 Nov, version 1795672662-d6e8)
 - [x] **Bigger, more detailed boots** (Barry, 24 Nov): 5 wide and 3 tall, with an ankle collar, laces, a toe pointing outward, side stripes and a studded sole. (24 Nov night, version 1795583122-8d57)
 - [x] **Slimmer waist** (Barry, 24 Nov): the shirt tapers from the chest to an 8-pixel waist, with slimmer shorts and legs. Keepers too. (24 Nov night, version 1795581487-cef7)

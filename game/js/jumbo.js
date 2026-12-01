@@ -199,7 +199,7 @@ function jbRender(fi) {
     toWorld(); ctx.imageSmoothingEnabled = false;
     if (rinkImg) ctx.drawImage(rinkImg, 0, 0, W, H);
     if (crowdImgs) { const ci = crowdImgs[S.crowdF || 0] || crowdImgs[0]; ctx.drawImage(ci, 0, 0, ci.width * SS / CROWD_FINE, ci.height * SS / CROWD_FINE); }
-    items.push({ y: GL_TOP - 6, d: drawNetTop }, { y: GL_BOT, d: drawNetBottom });
+    netItems(items, true);
     if (!(own && own.g)) items.push({ y: own ? own.y + 0.5 : pk.y, d: () => { toWorld(); const x = pk.x, y = pk.y;   /* the recorded puck: where it really was (on his blade when he carries it) */ ctx.fillStyle = 'rgba(20,30,60,.35)'; ctx.fillRect(x - 2, y + 0.4, 4, 1.2); ctx.fillStyle = '#111318'; ctx.fillRect(x - 2, y - 1.6 - (own ? 0 : pk.z), 4, 2.2); ctx.fillStyle = '#4a4d5a'; ctx.fillRect(x - 2, y - 1.6 - (own ? 0 : pk.z), 4, 0.6); } });
     items.sort((p, q) => p.y - q.y);
     for (const it of items) it.d();

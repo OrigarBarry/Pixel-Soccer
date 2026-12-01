@@ -2,6 +2,15 @@
 
 The two reports below were written before this repository existed and were first kept in the Claude project (claude/pixel-soccer-nightly.md). From 25 Nov 2026 the nightly run writes here.
 
+## 30 Nov 2026, late night 4 (Pixel Soccer project chat, not a nightly run): nets the ball goes into
+
+**Short version:** nothing else was waiting to publish. The nets are rebuilt to look like real football nets, and the aiming is checked. Published and tested (zero errors).
+- **Nets.** Side nets, a roof, a back net and pegged ropes, with a fine diamond mesh. The frame looks a little taller. When you score, the ball flies on into the net, shakes the back of it and drops onto the grass. A shot into the side netting makes that side ripple. The goal is exactly the same size for play.
+- **Aiming.** Where shots go was already right for the bigger goal. But two things were still drawn for the old small goal: the seven aim targets all sat in the bottom half of the goal, and a top-corner shot looked low (a shot over the bar even looked like it went under it). Both are now drawn at the real heights.
+- Tested: 12 computer-vs-computer matches against 8 on the old version (the same number of goals), a season, and the presentation. Pictures: nightly/2026-11-30/box-nets-goal-sequence.png, aim-targets-before-after.png.
+- Page versions: started from **1796085262-8058**, published **1796100484-c589** (live). To roll back, republish 1796085262-8058.
+- For the developer chat: notes/conversion-notes.md, Round 25.
+
 ## 30 Nov 2026, late night 3 (Pixel Soccer project chat): boots back to cosmetic only by default
 
 **Short version:** Barry pointed out we had agreed boot styles are cosmetic only. Boot grip in the weather is now a choice: **Settings > Gameplay > BOOT GRIP IN WEATHER**, **OFF (LOOKS ONLY)** by default. Off: every boot style plays the same in all weather, the Look Studio shows no grip labels and the forecast names no best boots. On: everything from the previous entry. [Settings picture](nightly/2026-11-30/boot-grip-setting.png). Tested both ways plus 2 snow matches (all slips at neutral grip with it off), zero errors. Page versions: started from **1796084505-1e0b**, published **1796085262-8058** (live).
