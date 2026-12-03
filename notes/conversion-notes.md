@@ -259,6 +259,12 @@ Barry: "make the nets appear (only cosmetically at least) slightly taller and ha
 - **What was wrong (looks only, fixed):** the height was drawn with the OLD small goal's numbers. The targets you see while winding up used h x 10 (so all seven sat in the bottom half of the 19-high goal), and a struck shot was drawn at h x 9 (a top-corner shot crossed the line at 7 high, a shot 'over the bar' passed visibly UNDER the bar). Now both use h x NET_H. ballZ() is the one place the ball's drawn height comes from (the replay recorder's puckZ uses it too). After a shot crosses the line its drawn height falls with gravity (puck.ghZ) instead of snapping to the grass; a shot over the bar is drawn over the net (NET_H + 4) until it's past it.
 - Tests: 12 CPU matches on the new build (55 goals) vs 8 on the old (36 goals): the same 4.5-4.6 a match in these quick audit matches; season sim 115 matches, 2.4 a match; presentation run; render time the same (+0.5 ms near goal). Zero page errors. Screenshots: nightly/2026-11-30/box-nets-goal-sequence.png, aim-targets-before-after.png.
 
+## 3 Dec: code reorganisation (architecture wave)
+- Barry, 3 Dec, in the Pixel Soccer project chat: yes to adding Codex's architecture plan and baseline to main (PR #1: ARCHITECTURE-INITIATIVE.md, notes/architecture/, review/architecture/ incl. Claude's LIVE-CHECK.md). It changes no game files.
+- Barry, 3 Dec: **hold new features** (the half-time show first) while the code is reorganised. NIGHTLY-LIST.md marks it ON HOLD.
+- The repo is now OrigarBarry/Pixel-Soccer (the old name redirects).
+- Live page 1796100484-c589 = main e97a405, all 70 files.
+
 ## Known leftovers / ideas
 The live to-do list is NIGHTLY-LIST.md in the Pixel-Soccer repo. Background:
 - Goal rate about 4–5 a match: Barry is happy with it (24 Nov). Levers if that changes: GK_REACH (1.9), GK.chal (26), ADDED. Ball feel: BALL (roll, drag, skid, check) in engine.js.
