@@ -1,0 +1,77 @@
+{
+  "evidence": {
+    "storage": {
+      "mode": "local",
+      "version": 7,
+      "validation": [],
+      "players": 382,
+      "ms": 108
+    },
+    "results": [
+      {
+        "weather": "clear",
+        "score": [
+          4,
+          2
+        ],
+        "frames": 15297,
+        "maxRestart": 240,
+        "phases": [
+          "play:faceoff:2",
+          "play:live:2",
+          "play:goal:2",
+          "play:whistle:2",
+          "intermission:live:2",
+          "play:faceoff:3",
+          "play:live:3",
+          "play:goal:3",
+          "play:whistle:3"
+        ]
+      },
+      {
+        "weather": "rain",
+        "score": [
+          2,
+          0
+        ],
+        "frames": 13757,
+        "maxRestart": 240,
+        "phases": [
+          "play:faceoff:2",
+          "play:live:2",
+          "play:whistle:2",
+          "play:goal:2",
+          "intermission:live:2",
+          "play:faceoff:3",
+          "play:live:3",
+          "play:whistle:3",
+          "play:goal:3"
+        ]
+      },
+      {
+        "weather": "heavy",
+        "score": [
+          1,
+          1
+        ],
+        "frames": 14071,
+        "maxRestart": 240,
+        "phases": [
+          "play:faceoff:2",
+          "play:live:2",
+          "play:whistle:2",
+          "play:goal:2",
+          "intermission:live:2",
+          "play:faceoff:3",
+          "play:live:3",
+          "play:whistle:3",
+          "play:goal:3"
+        ]
+      }
+    ],
+    "matchMs": 12195
+  },
+  "errors": [],
+  "requestFailures": []
+}
+Full migrated franchise round-trip passed again after reloading the page.

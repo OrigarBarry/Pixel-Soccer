@@ -1,0 +1,57 @@
+{
+  "cases": [
+    {
+      "end": 0,
+      "crossingFrame": 1,
+      "entered": {
+        "depth": 6,
+        "height": 0,
+        "score": [
+          0,
+          1
+        ],
+        "phase": "goal"
+      },
+      "finalScore": [
+        0,
+        1
+      ],
+      "finalDepth": 6,
+      "peakDepth": 6,
+      "backImpact": false,
+      "finalHeight": 0,
+      "expectedHeight": 14.82,
+      "aimY": 159,
+      "expectedAimY": 157.2,
+      "passed": false
+    },
+    {
+      "end": 1,
+      "crossingFrame": 1,
+      "entered": {
+        "depth": 6,
+        "height": 0,
+        "score": [
+          1,
+          0
+        ],
+        "phase": "goal"
+      },
+      "finalScore": [
+        1,
+        0
+      ],
+      "finalDepth": 6,
+      "peakDepth": 6,
+      "backImpact": false,
+      "finalHeight": 0,
+      "expectedHeight": 14.82,
+      "aimY": 658,
+      "expectedAimY": 656.2,
+      "passed": false
+    }
+  ],
+  "pageErrors": [],
+  "failedRequests": [],
+  "passed": false
+}
