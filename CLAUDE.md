@@ -19,3 +19,18 @@ Serve `game/` locally (`python3 -m http.server`) and drive it with Playwright (/
 
 ## Git
 Never force-push main. If a push is rejected, rebase onto the new main and try again.
+
+## All work in progress lives on GitHub (Barry, 8 Dec, every chat and agent, Codex included)
+Several chats and agents work on this game, and GitHub is the one place they can all see each other.
+- **Before you start:** fetch, then read the **open pull requests** (`gh api "repos/OrigarBarry/pixel-soccer/pulls?state=open"`)
+  and recently pushed branches. Every open PR is someone's work in progress. If your task overlaps one, build on its
+  branch or tell Barry. Search **all branches**, not just `main` and the live page, before deciding something
+  "doesn't exist".
+- **While you work:** push to your own branch as soon as you have a first working change, and after every step.
+  Never leave work only on one machine or only in a chat. With the first push, open a **draft pull request** into
+  `main`. Its description is your notice board: what's done, what's left, what needs Barry's go-ahead. Keep it up to date.
+- **When you finish:** mark the PR ready and say whether it is tested and whether it is live. Merging into `main` and
+  publishing still need Barry's go-ahead (the rules above). Once it's published and merged, the open-PR list only
+  shows work that isn't live yet.
+- A chat that can only edit the live page writes what it changed in `NIGHTLY-LIST.md`, or asks a chat that can push
+  to open the PR, so nothing is invisible.
